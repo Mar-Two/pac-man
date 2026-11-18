@@ -6,7 +6,7 @@ from .render import Screen
 from .colors import BLACK
 from .constants import SCREEN_WIDTH, SCREEN_HEIGHT, FPS
 from .state_machine import StateMachine
-from .menus import MainMenu, PauseMenu
+from .menus import MainMenu, PauseMenu, InstructionsScreen
 from .game import Game
 
 
@@ -29,13 +29,14 @@ class App:
         pygame.init()
         window = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
         screen = Screen(SCREEN_WIDTH, SCREEN_HEIGHT)
-        pygame.display.set_caption("PacMan")
+        pygame.display.set_caption("PacMan 42")
         clock = pygame.time.Clock()
 
         machine = StateMachine()
         machine.add("main_menu", MainMenu(machine))
         machine.add("game", Game(machine, self.maze))
         machine.add("pause_menu", PauseMenu(machine))
+        machine.add("instructions", InstructionsScreen(machine))
         machine.change("main_menu")
 
         while machine.running:
@@ -58,8 +59,6 @@ class App:
 
 
 if __name__ == "__main__":
-    maze = MazeGenerator(size=(14, 10), seed=42)
+    maze = MazeGenerator(size=(20, 20), seed=42)
     window = App(maze)
     window.run()
-    # for line in maze.maze:
-    #     print(line)

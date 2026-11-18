@@ -105,7 +105,7 @@ class MainMenu(Menu):
         elif option == "scores":
             print("'Scores' from MainMenu")
         elif option == "instructions":
-            print("'instructions' from MainMenu")
+            self.state_machine.change("instructions")
         elif option == "quit":
             self.state_machine.running = False
 
@@ -130,3 +130,18 @@ class PauseMenu(Menu):
             self.state_machine.change("main_menu")
         elif option == "quit":
             self.state_machine.running = False
+
+
+class InstructionsScreen(State):
+    def __init__(self, state_machine: StateMachine) -> None:
+        super().__init__(state_machine)
+        self.instructions_image: Image = Image(f"{MENU_DIR}/how_to_play.png")
+
+    def handle_event(self, event: pygame.event.Event) -> None:
+
+        if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_ESCAPE:
+                self.state_machine.change("main_menu")
+
+    def draw(self, screen: Screen) -> None:
+        screen.draw_image(self.instructions_image, 0, 0)
