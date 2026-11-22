@@ -1,6 +1,6 @@
 """Partie en cours : enchaînement des niveaux, vies et contrôles."""
 import sys
-from typing import Any
+from typing import Any, TYPE_CHECKING
 
 import pygame
 from mazegenerator import MazeGenerator
@@ -8,6 +8,8 @@ from mazegenerator import MazeGenerator
 from .level import Level
 from .render import Screen
 from .state_machine import State, StateMachine
+if TYPE_CHECKING:
+    from .menus import EndScreen
 
 
 class Game(State):
@@ -18,7 +20,7 @@ class Game(State):
     cours (self.level), recréé à chaque nouveau niveau.
     """
 
-    def __init__(self, state_machine: StateMachine,
+    def __init__(self, state_machine: StateMachine, end_screen: "EndScreen",
                  param_game: dict[str, Any]) -> None:
         """Prépare la partie à partir de la configuration validée.
 
@@ -27,9 +29,11 @@ class Game(State):
 
         Args:
             state_machine: machine à états qui possède cette partie.
+            end_screen: écran de fin, qui reçoit le résultat de la partie.
             param_game: configuration validée (dico_game du parsing).
         """
         super().__init__(state_machine)
+        self.end_screen = end_screen
         self.param_game = param_game
         self.index = 0
         self.levels: list[tuple[int, int]] = []
@@ -98,15 +102,14 @@ class Game(State):
         """Fait avancer le niveau en cours et gère la fin de partie.
 
         Les vies sont recopiées depuis le niveau ; à 0, la partie est
-        perdue et le jeu revient au menu principal.
+        perdue : le résultat est donné à l'écran de fin, puis le jeu y passe.
         """
         assert self.level is not None
         self.level.update()
         self.lives = self.level.lives
         if self.lives <= 0:
-            print("Game over", file=sys.stderr)
-            self.state_machine.change("main_menu")
-            return
+            self.end_screen.set_result(False, 0)
+            self.state_machine.change("end_screen")
 
     def draw(self, screen: Screen) -> None:
         """Dessine le niveau en cours.

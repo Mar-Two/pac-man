@@ -186,3 +186,105 @@ class Screen:
                 dst = ((y + row) * self.width + (x + start)) * self.bytes_per_pixel
                 length = (end - start) * self.bytes_per_pixel
                 self.pixel_array[dst:dst + length] = image.rgb_pixels[src:src + length]
+
+    def draw_image_part(self, image: Image,
+                        src_x: int, src_y: int,
+                        width: int, height: int,
+                        x: int, y: int) -> None:
+        """Recopie un rectangle d'une image sur l'écran, sans la transparence.
+
+        Seule la partie de l'image comprise entre (src_x, src_y) et
+        (src_x + width, src_y + height) est dessinée : les spans de chaque
+        ligne sont coupés au rectangle, puis aux bords de l'écran.
+        Sert par exemple à dessiner une seule lettre de la planche d'une Font.
+
+        Args:
+            image: image source (par exemple la planche de la police).
+            src_x: bord gauche du rectangle dans l'image, en pixels.
+            src_y: bord haut du rectangle dans l'image, en pixels.
+            width: largeur du rectangle, en pixels.
+            height: hauteur du rectangle, en pixels.
+            x: où poser le bord gauche du rectangle sur l'écran, en pixels.
+            y: où poser le bord haut du rectangle sur l'écran, en pixels.
+        """
+        for row in range(height):
+            if y + row < 0 or y + row >= self.height:
+                continue
+            for start, end in image.spans[row + src_y]:
+                start = max(start, src_x)
+                end = min(end, src_x + width)
+                start = max(start, src_x - x)
+                end = min(end, src_x + self.width - x)
+                if start >= end:
+                    continue
+                src = ((row + src_y) * image.width + start) * self.bytes_per_pixel
+                dst = ((y + row) * self.width + (x + start - src_x)) * self.bytes_per_pixel
+                length = (end - start) * self.bytes_per_pixel
+                self.pixel_array[dst:dst + length] = image.rgb_pixels[src:src + length]
+
+
+class Font:
+    """Police bitmap : écrit du texte à partir d'une planche de caractères.
+
+    La planche contient les caractères ASCII FIRST_CHAR à LAST_CHAR dans
+    l'ordre, en COLUMNS x ROWS cases carrées de CELL pixels, sur fond
+    transparent. Les couleurs de la planche sont recopiées telles quelles :
+    une planche colorée donne un texte coloré. Une Font correspond à une
+    seule taille de texte.
+    """
+
+    FIRST_CHAR = 32   # premier caractère de la planche (l'espace)
+    LAST_CHAR = 126   # dernier caractère de la planche (~)
+    COLUMNS = 16      # nombre de cases par rangée
+    ROWS = 6          # nombre de rangées
+    CELL = 16         # taille d'une case dans le fichier, en pixels
+
+    def __init__(self, path: str, scale: int) -> None:
+        """Charge la planche une seule fois, déjà agrandie.
+
+        Chaque pixel de la planche devient un carré de scale x scale,
+        donc le texte reste net.
+
+        Args:
+            path: chemin de la planche de caractères (PNG).
+            scale: facteur d'agrandissement (1 = taille du fichier).
+        """
+        width = self.COLUMNS * self.CELL * scale
+        height = self.ROWS * self.CELL * scale
+        self.sheet = Image(path, (width, height))
+        self.cell = self.CELL * scale
+
+    def text_width(self, text: str) -> int:
+        """Donne la largeur d'un texte une fois dessiné, pour le centrer.
+
+        Args:
+            text: texte à mesurer.
+
+        Returns:
+            Largeur en pixels (toutes les cases ont la même largeur).
+        """
+        return len(text) * self.cell
+
+    def draw_text(self, screen: Screen, text: str, x: int, y: int) -> None:
+        """Écrit un texte sur l'écran, lettre par lettre, de gauche à droite.
+
+        Un caractère absent de la planche (par exemple « é ») est
+        remplacé par « ? » au lieu de faire planter le jeu.
+
+        Args:
+            screen: écran sur lequel écrire.
+            text: texte à écrire.
+            x: bord gauche du texte sur l'écran, en pixels.
+            y: bord haut du texte sur l'écran, en pixels.
+        """
+        for i, char in enumerate(text):
+            if not self.FIRST_CHAR <= ord(char) <= self.LAST_CHAR:
+                char = "?"
+            index = ord(char) - self.FIRST_CHAR
+            src_x = (index % self.COLUMNS) * self.cell
+            src_y = (index // self.COLUMNS) * self.cell
+            char_x = x + i * self.cell
+            screen.draw_image_part(self.sheet,
+                                   src_x, src_y,
+                                   self.cell, self.cell,
+                                   char_x, y)

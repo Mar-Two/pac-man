@@ -1,13 +1,16 @@
-"""Point d'entrée du jeu : fenêtre, machine à états et boucle principale."""
-from mazegenerator import MazeGenerator
+"""Application : fenêtre, machine à états et boucle principale.
+
+Lancée par pac-man.py, qui lui passe la configuration validée.
+"""
 import pygame
-import sys
 from .render import Screen
 from .colors import BLACK
-from .constants import SCREEN_WIDTH, SCREEN_HEIGHT, FPS
+from .constants import SCREEN_WIDTH, SCREEN_HEIGHT, FPS, HIGHSCORE_FILE
 from .state_machine import StateMachine
-from .menus import MainMenu, PauseMenu, InstructionsScreen
+from .menus import MainMenu, PauseMenu, InstructionsScreen, HighscoresScreen, EndScreen
 from .game import Game
+from .highscores import Highscores
+from .fonts import Fonts
 
 
 class App:
@@ -17,7 +20,8 @@ class App:
         """Prépare l'application, sans encore ouvrir la fenêtre.
 
         Args:
-            maze: labyrinthe généré utilisé pour la partie.
+            config_value: configuration validée (dico_game du parsing),
+                transmise à la partie.
         """
         self.param_game = config_value
 
@@ -32,12 +36,17 @@ class App:
         pygame.display.set_caption("PacMan 42")
         clock = pygame.time.Clock()
 
+        fonts = Fonts()
+        highscores = Highscores(HIGHSCORE_FILE)
         machine = StateMachine()
-        game = Game(machine, self.param_game)
+        end_screen = EndScreen(machine, fonts, highscores)
+        game = Game(machine, end_screen, self.param_game)
         machine.add("game", game)
         machine.add("main_menu", MainMenu(machine, game))
         machine.add("pause_menu", PauseMenu(machine))
         machine.add("instructions", InstructionsScreen(machine))
+        machine.add("highscores", HighscoresScreen(machine, fonts, highscores))
+        machine.add("end_screen", end_screen)
         machine.change("main_menu")
 
         while machine.running:

@@ -1,0 +1,11 @@
+game.py
+  - import : TYPE_CHECKING ; "from .menus import EndScreen" sous "if TYPE_CHECKING:"
+  - __init__ : nouveau paramètre end_screen: "EndScreen", rangé dans self.end_screen
+  - update : vies à 0 → self.end_screen.set_result(False, 0) + change("end_screen") (avant : print("Game over") + change("main_menu") + return)
+  !! pour changer a l'etat de end_screen il faut tjr faire self.end_screen.set_result(True/False, score) et puis change("end_screen") si non end_screen ne sait pas quoi afficher (ecran de win ou ecran de lose + le score)
+  il faudras ajouter score a game et le donner a self.end_screen.set_result(False, score)
+  + ajouter un bool "won" a game pour verifier si l'etat de game est win ou lose
+
+highscore.py
+	gere les 10 meilleur score, lis le fichier highscore.json (pour l'instant il est mis en dur dans constante.py mais faudras le changer avec le path de celui dans config.json)
+	gere aussi la save des highscores et cree le fichier si il n'existe pas.
