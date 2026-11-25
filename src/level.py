@@ -1,12 +1,13 @@
 """Niveau en cours : labyrinthe, Pac-Man, fantômes et contacts."""
 import pygame
 from mazegenerator import MazeGenerator
-
+import random
 from .colors import DARK_BLUE
 from .constants import (GHOSTS_DIR, MAZE_AREA_HEIGHT, MAZE_AREA_WIDTH,
                         MIN_CELL_SIZE, PACMAN_DIR, SCREEN_HEIGHT,
-                        SCREEN_WIDTH, SPRITE_CELL_RATIO)
-from .entities import Ghost, PacMan
+                        SCREEN_WIDTH, SPRITE_CELL_RATIO,
+                        PACGUM_DIR, SPACGUM_DIR)
+from .entities import Ghost, PacMan, DrawGum
 from .ghosts import Ambusher, Chaser, Pincer, Shy
 from .render import Image, Screen
 from .state_machine import State, StateMachine
@@ -36,7 +37,7 @@ class Level(State):
                       (0, -1): "up",
                       (0, 1): "down"}
 
-    def __init__(self, state_machine: StateMachine, pacgum: int,
+    def __init__(self, state_machine: StateMachine, nb_pacgum: int,
                  points_per_pacgum: int, points_per_super_pacgum: int,
                  points_per_ghost: int, level_max_time: int, lives: int,
                  maze: MazeGenerator) -> None:
@@ -59,7 +60,7 @@ class Level(State):
                 ou si aucune case n'est libre pour placer une entité.
         """
         super().__init__(state_machine)
-        self.pacgum = pacgum
+        self.nb_pacgum = nb_pacgum
         self.points_per_pacgum = points_per_pacgum
         self.points_per_super_pacgum = points_per_super_pacgum
         self.points_per_ghost = points_per_ghost
@@ -69,6 +70,7 @@ class Level(State):
         self.maze_height = len(self.maze_grid)
         self.maze_width = len(self.maze_grid[0])
         self.lives = lives
+        self.end = False
 
         cell_size = min((MAZE_AREA_WIDTH - 1) // self.maze_width,
                         (MAZE_AREA_HEIGHT - 1) // self.maze_height)
@@ -107,6 +109,12 @@ class Level(State):
                         chaser)
         shy = Shy(ghosts_spawn[3], ghost_images[3], self.pacman)
         self.ghosts: list[Ghost] = [chaser, ambusher, pincer, shy]
+        self.gum_image = Image(f"{PACGUM_DIR}")
+        self.super_image = Image(f"{SPACGUM_DIR}")
+        self.super_gum: dict[tuple, DrawGum] = {}
+        self.rand = random
+        self.gum: dict[tuple, DrawGum] = {}
+        self.construct_gum()
 
     def on_exit(self) -> None:
         """Annule le virage en attente quand on quitte le jeu (pause, menu)."""
@@ -136,6 +144,46 @@ class Level(State):
         for ghost in self.ghosts:
             ghost.respawn()
 
+    def construct_supergum(self):
+        pos = [(0, 0), (0, self.maze_height - 1),
+               (self.maze_width - 1, 0),
+               (self.maze_width - 1, self.maze_height - 1)]
+        self.super_gum = {pos[0]: DrawGum(pos[0], self.super_image),
+                          pos[1]: DrawGum(pos[1], self.super_image),
+                          pos[2]: DrawGum(pos[2], self.super_image),
+                          pos[3]: DrawGum(pos[3], self.super_image)}
+
+    def is_valid_cell_gum(self, pos_x: int, pos_y: int) -> bool:
+        pacman = (self.pacman.x, self.pacman.y)
+        pos = (pos_x, pos_y)
+        return pos not in self.super_gum and pos != pacman
+
+    def cell_for_gum(self):
+        cells_pacgum = []
+        for y in range(self.maze_height):
+            for x in range(self.maze_width):
+                if (
+                        self.maze_grid[y][x] == self.CLOSED_CELL
+                        or not self.is_valid_cell_gum(x, y)
+                        ):
+                    continue
+                cells_pacgum.append((x, y))
+        return cells_pacgum
+
+    def insert_gum(self):
+        cells_pacgum = self.cell_for_gum()
+        if not self.nb_pacgum or self.nb_pacgum > len(cells_pacgum):
+            return cells_pacgum
+        else:
+            return self.rand.sample(cells_pacgum, self.nb_pacgum)
+
+    def construct_gum(self):
+        self.construct_supergum()
+        cells_pacgum = self.insert_gum()
+
+        for pacgum in cells_pacgum:
+            self.gum[pacgum] = DrawGum(pacgum, self.gum_image)
+
     def update(self) -> None:
         """Fait avancer Pac-Man et les fantômes, puis gère les contacts.
 
@@ -143,6 +191,16 @@ class Level(State):
         monde sur sa case de départ.
         """
         self.pacman.update(self.maze_grid)
+
+        if (self.pacman.x, self.pacman.y) in self.gum:
+            self.gum.pop((self.pacman.x, self.pacman.y))
+
+        if (self.pacman.x, self.pacman.y) in self.super_gum:
+            self.super_gum.pop((self.pacman.x, self.pacman.y))
+
+        if not self.gum:
+            self.end = True
+
         for ghost in self.ghosts:
             ghost.update(self.maze_grid)
         for ghost in self.ghosts:
@@ -207,6 +265,13 @@ class Level(State):
                 if grid_value & 8:      # ouest
                     screen.draw_line((x_start, y_start), (x_start, y_end),
                                      DARK_BLUE)
+
+        for value in self.super_gum.values():
+            value.draw(screen, cell_size, x_offset, y_offset)
+
+        for value in self.gum.values():
+            value.draw(screen, cell_size, x_offset, y_offset)
+
         for ghost in self.ghosts:
             ghost.draw(screen, cell_size, x_offset, y_offset)
         self.pacman.draw(screen, cell_size, x_offset, y_offset)

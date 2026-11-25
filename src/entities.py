@@ -220,7 +220,7 @@ class Ghost(Entity):
     chemin, choix du pas) est commun à tous les fantômes.
     """
 
-    MOVE_DELAY = 18
+    MOVE_DELAY = 20
     CLOSED_CELL = 15
 
     def __init__(self, pos: tuple[int, int], image: Image,
@@ -381,3 +381,35 @@ class Ghost(Entity):
             self.moving = (0, 0)
         else:
             self.moving = (path[1][0] - self.x, path[1][1] - self.y)
+
+
+class DrawGum():
+    def __init__(self, pos, image):
+        self.x = pos[0]
+        self.y = pos[1]
+        self.image = image
+
+    def current_image(self) -> Image:
+        """Renvoie l'image à dessiner maintenant, à redéfinir si elle change.
+
+        Returns:
+            Le sprite de l'entité.
+        """
+        return self.image
+
+    def draw(self, screen: Screen, cell_size: int, x_offset: int, y_offset: int) -> None:
+        """Dessine le sprite de l'entité, centré dans sa case, entre deux cases selon l'avancement du pas.
+
+        Args:
+            screen: écran (tableau de pixels) sur lequel dessiner.
+            cell_size: taille d'une case en pixels.
+            x_offset: position horizontale du labyrinthe dans l'écran.
+            y_offset: position verticale du labyrinthe dans l'écran.
+        """
+        image = self.current_image()
+        x_start = round((self.x * cell_size) + x_offset)
+        y_start = round((self.y * cell_size) + y_offset)
+        # la case est plus grande que le sprite : on répartit l'espace libre autour
+        padding_x = (cell_size - image.width) // 2
+        padding_y = (cell_size - image.height) // 2
+        screen.draw_image(image, x_start + padding_x, y_start + padding_y)

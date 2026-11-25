@@ -106,6 +106,14 @@ class Game(State):
         """
         assert self.level is not None
         self.level.update()
+
+        if self.level.end:
+            self.index += 1
+            if self.index == len(self.levels) - 1:
+                self.end_screen.set_result(True, 0)
+                self.state_machine.change("end_screen")
+            self.load_level()
+
         self.lives = self.level.lives
         if self.lives <= 0:
             self.end_screen.set_result(False, 0)

@@ -15,7 +15,7 @@ class ConfigParser:
     RULES: dict[str, tuple[type[int], int, int, int]] = {
         "lives": (int, 1, 9, 3),
         "seed": (int, 1, 2**31, 42),
-        "pacgum": (int, 1, 500, 42),
+        "pacgum": (int, 1, 500, None),
         "points_per_pacgum": (int, 0, 10_000, 10),
         "points_per_super_pacgum": (int, 0, 100_000, 50),
         "points_per_ghost": (int, 0, 100_000, 200),
@@ -25,17 +25,18 @@ class ConfigParser:
         "width": (int, 14, 29),
         "height": (int, 10, 29),
     }
+    
     DEFAULT_LEVELS: list[dict[str, int]] = [
-        {"width": 15, "height": 11},
-        {"width": 17, "height": 13},
-        {"width": 19, "height": 13},
-        {"width": 21, "height": 15},
-        {"width": 23, "height": 17},
-        {"width": 25, "height": 17},
-        {"width": 27, "height": 19},
-        {"width": 23, "height": 21},
-        {"width": 20, "height": 23},
-        {"width": 19, "height": 25},
+        {"width": 25, "height": 21},
+        {"width": 25, "height": 21},
+        {"width": 25, "height": 21},
+        {"width": 25, "height": 21},
+        {"width": 25, "height": 21},
+        {"width": 25, "height": 21},
+        {"width": 25, "height": 21},
+        {"width": 25, "height": 21},
+        {"width": 25, "height": 21},
+        {"width": 25, "height": 21},
     ]
 
     def __init__(self, config_file: str) -> None:
