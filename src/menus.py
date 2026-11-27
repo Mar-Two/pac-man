@@ -2,7 +2,6 @@
 highscores et fin de partie."""
 import pygame
 
-from .colors import RED
 from .state_machine import State, StateMachine
 from .render import Screen, Image, Font
 from .constants import MENU_DIR, FPS
@@ -15,7 +14,6 @@ HEADER_HEIGHT = 120
 BUTTON_HEIGHT = 64
 MARGIN_Y = 64
 GAP = 48
-KEYS_INFO_HEIGHT = 32 # A RETIRER (BANDE ROUGE EN BS DE L"ECRAN)
 SCORES_AREA_X = 252
 SCORES_AREA_Y = 152
 SCORES_AREA_WIDTH = 776
@@ -33,7 +31,7 @@ END_TOP_HEIGHT = 296
 
 
 class Menu(State):
-    """Menu générique : un en-tête, une colonne de boutons et une barre d'info.
+    """Menu générique : un en-tête et une colonne de boutons.
 
     Les sous-classes définissent OPTIONS, HEADER_FILE et on_select().
     Les images sont lues dans MENU_DIR : HEADER_FILE pour l'en-tête,
@@ -87,7 +85,7 @@ class Menu(State):
         """Dessine le menu à tailles fixes, centré horizontalement.
 
         L'en-tête en haut, les boutons en colonne en dessous (le bouton
-        sélectionné avec son image _selected) et la barre d'info en bas de l'écran.
+        sélectionné avec son image _selected).
 
         Args:
             screen: écran (tableau de pixels) sur lequel dessiner.
@@ -96,9 +94,7 @@ class Menu(State):
         header_y = MARGIN_Y
         first_button_y = header_y + HEADER_HEIGHT + GAP
         step_y = BUTTON_HEIGHT + GAP
-        keys_info_y = screen.height - KEYS_INFO_HEIGHT
         screen.draw_image(self.header, header_x, header_y)
-        screen.draw_rect(0, keys_info_y, screen.width, KEYS_INFO_HEIGHT, RED)
         for i in range(len(self.OPTIONS)):
             button_y = first_button_y + i * step_y
             image = self.buttons_selected[i] if i == self.select else self.buttons[i]

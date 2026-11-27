@@ -7,6 +7,7 @@ from mazegenerator import MazeGenerator
 
 from .level import Level
 from .render import Screen
+from .hud import Hud
 from .state_machine import State, StateMachine
 if TYPE_CHECKING:
     from .menus import EndScreen
@@ -21,7 +22,7 @@ class Game(State):
     """
 
     def __init__(self, state_machine: StateMachine, end_screen: "EndScreen",
-                 param_game: dict[str, Any]) -> None:
+                 hud: Hud, param_game: dict[str, Any]) -> None:
         """Prépare la partie à partir de la configuration validée.
 
         Aucun niveau n'est encore créé : new_game() s'en charge quand le
@@ -30,10 +31,12 @@ class Game(State):
         Args:
             state_machine: machine à états qui possède cette partie.
             end_screen: écran de fin, qui reçoit le résultat de la partie.
+            hud: HUD dessiné sur les côtés pendant la partie.
             param_game: configuration validée (dico_game du parsing).
         """
         super().__init__(state_machine)
         self.end_screen = end_screen
+        self.hud = hud
         self.param_game = param_game
         self.index = 0
         self.levels: list[tuple[int, int]] = []
@@ -112,13 +115,14 @@ class Game(State):
             self.state_machine.change("end_screen")
 
     def draw(self, screen: Screen) -> None:
-        """Dessine le niveau en cours.
+        """Dessine le niveau en cours, puis le HUD par-dessus.
 
         Args:
             screen: écran (tableau de pixels) sur lequel dessiner.
         """
         assert self.level is not None
         self.level.draw(screen)
+        self.hud.draw(screen, self)
 
     def handle_event(self, event: pygame.event.Event) -> None:
         """Transmet un événement clavier au niveau en cours.

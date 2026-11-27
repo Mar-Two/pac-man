@@ -11,6 +11,7 @@ from .menus import MainMenu, PauseMenu, InstructionsScreen, HighscoresScreen, En
 from .game import Game
 from .highscores import Highscores
 from .fonts import Fonts
+from .hud import Hud
 
 
 class App:
@@ -40,7 +41,8 @@ class App:
         highscores = Highscores(HIGHSCORE_FILE)
         machine = StateMachine()
         end_screen = EndScreen(machine, fonts, highscores)
-        game = Game(machine, end_screen, self.param_game)
+        hud = Hud(fonts, highscores)
+        game = Game(machine, end_screen, hud, self.param_game)
         machine.add("game", game)
         machine.add("main_menu", MainMenu(machine, game))
         machine.add("pause_menu", PauseMenu(machine))
