@@ -6,7 +6,7 @@ from .colors import DARK_BLUE
 from .constants import (GHOSTS_DIR, MAZE_AREA_HEIGHT, MAZE_AREA_WIDTH,
                         MIN_CELL_SIZE, PACMAN_DIR, SCREEN_HEIGHT,
                         SCREEN_WIDTH, SPRITE_CELL_RATIO,
-                        PACGUM_DIR, SPACGUM_DIR)
+                        PACGUM_DIR, SPACGUM_DIR, FPS)
 from .entities import Ghost, PacMan, DrawGum
 from .ghosts import Ambusher, Chaser, Pincer, Shy
 from .render import Image, Screen
@@ -40,19 +40,21 @@ class Level(State):
     def __init__(self, state_machine: StateMachine, nb_pacgum: int,
                  points_per_pacgum: int, points_per_super_pacgum: int,
                  points_per_ghost: int, level_max_time: int, lives: int,
-                 maze: MazeGenerator) -> None:
+                 score: int, maze: MazeGenerator) -> None:
         """Prépare le niveau et place les entités sur des cases libres.
 
         Pac-Man part près du centre, chaque fantôme près d'un coin.
 
         Args:
             state_machine: machine à états du jeu (pour la pause).
-            pacgum: nombre de pacgums du niveau.
+            nb_pacgum: nombre de pacgums du niveau (0 ou trop grand :
+                toutes les cases libres en ont une).
             points_per_pacgum: points gagnés par pacgum.
             points_per_super_pacgum: points gagnés par super-pacgum.
             points_per_ghost: points gagnés par fantôme mangé.
             level_max_time: temps maximal du niveau, en secondes.
             lives: vies restantes de Pac-Man au début du niveau.
+            score: score de la partie au début du niveau.
             maze: labyrinthe généré pour ce niveau.
 
         Raises:
@@ -65,11 +67,14 @@ class Level(State):
         self.points_per_super_pacgum = points_per_super_pacgum
         self.points_per_ghost = points_per_ghost
         self.level_max_time = level_max_time
+        self.frame_left: int = 0
+        self.reset_timer()
         self.maze = maze
         self.maze_grid = maze.maze
         self.maze_height = len(self.maze_grid)
         self.maze_width = len(self.maze_grid[0])
         self.lives = lives
+        self.score: int = score
         self.end = False
 
         cell_size = min((MAZE_AREA_WIDTH - 1) // self.maze_width,
@@ -184,19 +189,61 @@ class Level(State):
         for pacgum in cells_pacgum:
             self.gum[pacgum] = DrawGum(pacgum, self.gum_image)
 
-    def update(self) -> None:
-        """Fait avancer Pac-Man et les fantômes, puis gère les contacts.
+    def time_left(self) -> int:
+        """Renvoie le temps restant du niveau, pour l'affichage.
 
-        Un contact avec un fantôme retire une vie et replace tout le
-        monde sur sa case de départ.
+        Arrondi au supérieur : le chrono affiche level_max_time au
+        départ et n'affiche 0 qu'une fois le temps vraiment écoulé.
+
+        Returns:
+            Le temps restant, en secondes.
         """
+        return (self.frame_left + FPS - 1) // FPS
+
+    def reset_timer(self) -> None:
+        """Remet le chrono du niveau à level_max_time secondes.
+
+        Le chrono est compté en images : update() est appelé FPS fois
+        par seconde et ne l'est plus pendant la pause, qui arrête
+        donc le chrono sans rien faire de plus.
+        """
+        self.frame_left = self.level_max_time * FPS
+
+    def lose_life(self) -> None:
+        """Retire une vie et replace tout le monde sur sa case de départ.
+
+        Les pacgums déjà mangées le restent. La partie (Game) relit
+        les vies et gère le game over quand il n'en reste plus.
+        """
+        self.lives -= 1
+        self.pacman.respawn()
+        self.respawn_all_ghosts()
+
+    def update(self) -> None:
+        """Fait avancer le chrono, Pac-Man et les fantômes, puis gère les contacts.
+
+        Temps écoulé : une vie est perdue, tout le monde est replacé et
+        le chrono repart ; rien d'autre ne bouge pendant cette image.
+        Une pacgum mangée rapporte ses points ; le niveau est fini
+        (self.end) quand il n'en reste plus. Un contact avec un
+        fantôme retire une vie et replace tout le monde, sans
+        redonner de temps.
+        """
+        self.frame_left -= 1
+        if self.frame_left <= 0:
+            self.lose_life()
+            self.reset_timer()
+            return
+
         self.pacman.update(self.maze_grid)
 
         if (self.pacman.x, self.pacman.y) in self.gum:
             self.gum.pop((self.pacman.x, self.pacman.y))
+            self.score += self.points_per_pacgum
 
         if (self.pacman.x, self.pacman.y) in self.super_gum:
             self.super_gum.pop((self.pacman.x, self.pacman.y))
+            self.score += self.points_per_super_pacgum
 
         if not self.gum:
             self.end = True
@@ -205,9 +252,7 @@ class Level(State):
             ghost.update(self.maze_grid)
         for ghost in self.ghosts:
             if self.pacman.touches(ghost):
-                self.lives -= 1
-                self.pacman.respawn()
-                self.respawn_all_ghosts()
+                self.lose_life()
                 break
 
     def find_spawn(self, pos: tuple[int, int]) -> tuple[int, int]:

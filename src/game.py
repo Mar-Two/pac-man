@@ -42,6 +42,7 @@ class Game(State):
         self.levels: list[tuple[int, int]] = []
         self.level: Level | None = None
         self.lives: int = self.param_game["lives"]
+        self.score: int = 0
         self.create_levels()
 
     def create_levels(self) -> None:
@@ -76,6 +77,7 @@ class Game(State):
                                self.param_game["points_per_ghost"],
                                self.param_game["level_max_time"],
                                self.lives,
+                               self.score,
                                maze)
         except Exception as e:
             print(f"Error: level {self.index + 1} could not be generated "
@@ -94,6 +96,7 @@ class Game(State):
         """
         self.index = 0
         self.lives = self.param_game["lives"]
+        self.score = 0
         return self.load_level()
 
     def on_exit(self) -> None:
@@ -104,22 +107,28 @@ class Game(State):
     def update(self) -> None:
         """Fait avancer le niveau en cours et gère la fin de partie.
 
-        Les vies sont recopiées depuis le niveau ; à 0, la partie est
-        perdue : le résultat est donné à l'écran de fin, puis le jeu y passe.
+        Le score et les vies sont recopiés depuis le niveau juste après
+        son update, avant tout le reste, pour ne perdre aucun point.
+        Niveau terminé : passe au suivant, ou, après le dernier, la
+        partie est gagnée. Vies à 0 : la partie est perdue. Dans les
+        deux cas, le résultat (avec le score) est donné à l'écran de
+        fin, puis le jeu y passe.
         """
         assert self.level is not None
         self.level.update()
 
+        self.score = self.level.score
+        self.lives = self.level.lives
         if self.level.end:
             self.index += 1
-            if self.index == len(self.levels) - 1:
-                self.end_screen.set_result(True, 0)
+            if self.index >= len(self.levels):
+                self.end_screen.set_result(True, self.score)
                 self.state_machine.change("end_screen")
+                return
             self.load_level()
 
-        self.lives = self.level.lives
         if self.lives <= 0:
-            self.end_screen.set_result(False, 0)
+            self.end_screen.set_result(False, self.score)
             self.state_machine.change("end_screen")
 
     def draw(self, screen: Screen) -> None:

@@ -9,6 +9,10 @@
             "score": 12345
         },
         {
+            "name": "test",
+            "score": 9250
+        },
+        {
             "name": "name1",
             "score": 2500
         },
@@ -35,10 +39,6 @@
         {
             "name": "name2",
             "score": 1000
-        },
-        {
-            "name": "name1",
-            "score": 500
         }
     ]
 }

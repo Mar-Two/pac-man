@@ -1,11 +1,73 @@
-game.py
-  - import : TYPE_CHECKING ; "from .menus import EndScreen" sous "if TYPE_CHECKING:"
-  - __init__ : nouveau paramètre end_screen: "EndScreen", rangé dans self.end_screen
-  - update : vies à 0 → self.end_screen.set_result(False, 0) + change("end_screen") (avant : print("Game over") + change("main_menu") + return)
-  !! pour changer a l'etat de end_screen il faut tjr faire self.end_screen.set_result(True/False, score) et puis change("end_screen") si non end_screen ne sait pas quoi afficher (ecran de win ou ecran de lose + le score)
-  il faudras ajouter score a game et le donner a self.end_screen.set_result(False, score)
-  + ajouter un bool "won" a game pour verifier si l'etat de game est win ou lose
+src/level.py
+  - Nouveau paramètre positionnel score dans
+    __init__, entre lives et maze, rangé dans
+    self.score.
+  - Score : update ajoute points_per_pacgum quand
+    une pac-gomme est mangée, et
+    points_per_super_pacgum pour une super
+    pac-gomme.
+  - Chrono du niveau, compté en frames :
+    - self.frame_left, initialisé dans __init__
+      par reset_timer() ;
+    - reset_timer() le remet à level_max_time *
+      FPS ;
+    - time_left() renvoie les secondes restantes,
+      arrondies au supérieur, pour le HUD ;
+    - dans update, le chrono baisse d'une frame à
+      chaque appel. À 0 : une vie perdue, tout le
+      monde est replacé, le chrono repart, et
+      return (rien d'autre ne bouge pendant cette
+      frame) ;
+    - la pause arrête le chrono toute seule,
+      puisque update n'est plus appelé.
+  - Nouvelle méthode lose_life() : lives -= 1,
+    respawn de Pac-Man et des fantômes. Elle est
+    utilisée par le contact avec un fantôme et par
+    la fin du chrono. Un contact avec un fantôme
+    ne redonne pas de temps.
 
-highscore.py
-	gere les 10 meilleur score, lis le fichier highscore.json (pour l'instant il est mis en dur dans constante.py mais faudras le changer avec le path de celui dans config.json)
-	gere aussi la save des highscores et cree le fichier si il n'existe pas.
+
+src/game.py
+  - Nouveau paramètre hud: Hud dans __init__,
+    entre end_screen et param_game, rangé dans
+    self.hud. draw appelle self.hud.draw(screen,
+    self) après le niveau.
+  - Score : self.score démarre à 0, est remis à 0
+    dans new_game et passé à Level dans
+    load_level, juste après self.lives.
+  - update réorganisé : le score et les vies sont
+    recopiés depuis le niveau juste après
+    level.update(). Sinon, les points de la
+    dernière pac-gomme d'un niveau étaient perdus.
+  - Bug de fin de partie corrigé :
+    - la victoire se déclenchait en arrivant sur
+      le dernier niveau au lieu de le terminer. La
+      condition est maintenant index >=
+      len(levels) au lieu de == len - 1 ;
+    - il manquait un return après
+      change("end_screen"), ce qui faisait appeler
+      load_level sur un niveau inexistant et
+      renvoyait au menu principal.
+  - Les deux set_result reçoivent maintenant le
+    vrai score au lieu de 0.
+
+
+src/hud.py (nouveau)
+  - Classe Hud(fonts, highscores), avec
+    draw(screen, game). Elle dessine les deux
+    panneaux, puis :
+    - à gauche : le score, le meilleur score, et
+      les vies sous forme d'icônes Pac-Man (4 au
+      maximum) ;
+    - à droite : le niveau n/total, le temps m:ss
+      et les pac-gommes restantes
+      (len(level.gum)).
+
+
+src/app.py
+  - Crée le Hud et le passe à Game.
+
+
+src/menus.py
+  - Suppression de la bande rouge en bas des menus
+    (KEYS_INFO_HEIGHT, import de RED)
