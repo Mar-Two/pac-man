@@ -228,6 +228,7 @@ class Level(State):
         Args:
             ghost: le fantôme mangeable touché par Pac-Man.
         """
+        self.score += self.points_per_ghost
         ghost.not_edible()
         ghost.respawn()
 
