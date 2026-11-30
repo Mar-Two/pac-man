@@ -25,18 +25,18 @@ class ConfigParser:
         "width": (int, 14, 29),
         "height": (int, 10, 29),
     }
-    
+
     DEFAULT_LEVELS: list[dict[str, int]] = [
-        {"width": 25, "height": 21},
-        {"width": 25, "height": 21},
-        {"width": 25, "height": 21},
-        {"width": 25, "height": 21},
-        {"width": 25, "height": 21},
-        {"width": 25, "height": 21},
-        {"width": 25, "height": 21},
-        {"width": 25, "height": 21},
-        {"width": 25, "height": 21},
-        {"width": 25, "height": 21},
+        {"width": 15, "height": 13},
+        {"width": 15, "height": 13},
+        {"width": 15, "height": 13},
+        {"width": 15, "height": 13},
+        {"width": 15, "height": 13},
+        {"width": 15, "height": 13},
+        {"width": 15, "height": 13},
+        {"width": 15, "height": 13},
+        {"width": 15, "height": 13},
+        {"width": 15, "height": 13},
     ]
 
     def __init__(self, config_file: str) -> None:

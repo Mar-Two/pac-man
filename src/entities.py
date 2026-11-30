@@ -216,24 +216,139 @@ class Ghost(Entity):
     """Fantôme : va de case en case vers la case choisie par l'IA.
 
     Classe abstraite : chaque sous-classe définit seulement sa cible
-    (choose_target). Le reste (correction de la cible, plus court
-    chemin, choix du pas) est commun à tous les fantômes.
+    (choose_target). Le reste est commun à tous les fantômes : plus
+    court chemin vers la cible, mode mangeable (fuite, clignotement,
+    fin automatique) et attente dans son coin après un respawn, où il
+    clignote et ne peut pas toucher Pac-Man.
+    Toutes les durées sont en images (60 par seconde).
     """
 
-    MOVE_DELAY = 20
+    RES_DELAY = 300            # attente dans le coin après un respawn (5 s)
+    MOVE_DELAY = 24
     CLOSED_CELL = 15
+    EDIBLE_DURATION = 500      # durée totale du mode mangeable
+    BLINK_DURATION = 150       # dernières images : le fantôme clignote
+    BLINK_PERIOD = 10          # images entre deux changements d'image
 
     def __init__(self, pos: tuple[int, int], image: Image,
-                 pacman: PacMan) -> None:
+                 pacman: PacMan, blue_image: Image) -> None:
         """Place le fantôme immobile sur une case.
 
         Args:
             pos: case de départ (x, y) dans la grille.
             image: sprite du fantôme, déjà agrandi à la taille du labyrinthe.
             pacman: Pac-Man, dont le fantôme lit la position.
+            blue_image: sprite du fantôme quand il est mangeable.
         """
         super().__init__(pos, image)
         self.pacman: PacMan = pacman
+        self.blue_image = blue_image
+        self.copie_image = image
+        self.is_edible = False
+        self.edible_timer = 0
+        self.is_respawn = False
+        self.timer = 0
+        self.rng = random.Random()
+
+    def increase_difficulty(self):
+        if self.MOVE_DELAY > 14:
+            self.MOVE_DELAY -= 1
+
+    def update(self, grid: list[list[int]]) -> None:
+        """Fait avancer le mode mangeable et le pas en cours, une image.
+
+        Après un respawn, le fantôme attend RES_DELAY images dans son
+        coin avant de repartir. Un pas dure MOVE_DELAY images ; à la fin,
+        il arrive sur la case suivante et décide aussitôt du pas suivant.
+
+        Args:
+            grid: grille du labyrinthe.
+        """
+        self.update_edible()
+        if self.is_respawn:
+            self.timer += 1
+            if self.timer >= self.RES_DELAY:
+                self.timer = 0
+                self.is_respawn = False
+            return
+        if self.moving == (0, 0):
+            self.choose_step(grid)
+            return
+        self.move_timer += 1
+        if self.move_timer == self.MOVE_DELAY:
+            self.move_timer = 0
+            self.x += self.moving[0]
+            self.y += self.moving[1]
+            self.choose_step(grid)
+
+    def respawn(self) -> None:
+        """Replace le fantôme dans son coin, où il attend RES_DELAY images."""
+        super().respawn()
+        self.is_respawn = True
+        self.timer = 0
+
+    def hold(self, frames: int) -> None:
+        """Fait attendre le fantôme sur place pendant un nombre d'images.
+
+        Utilise la même attente qu'après un respawn : le compteur
+        démarre de façon à atteindre RES_DELAY après frames images.
+
+        Args:
+            frames: nombre d'images d'attente (0 : il part tout de suite).
+        """
+        self.is_respawn = frames > 0
+        self.timer = self.RES_DELAY - frames
+
+    def edible(self) -> None:
+        """Rend le fantôme mangeable pour EDIBLE_DURATION images.
+
+        Appelée à chaque super-pacgum : le mode repart depuis le début,
+        clignotement compris.
+        """
+        self.is_edible = True
+        self.edible_timer = self.EDIBLE_DURATION
+        self.image = self.blue_image
+
+    def not_edible(self) -> None:
+        """Rend au fantôme son état et son image normaux."""
+        self.is_edible = False
+        self.edible_timer = 0
+        self.image = self.copie_image
+
+    def update_edible(self) -> None:
+        """Décompte le mode mangeable : clignotement à la fin, puis arrêt."""
+        if not self.is_edible:
+            return
+        self.edible_timer -= 1
+        if self.edible_timer <= 0:
+            self.not_edible()
+        elif self.edible_timer <= self.BLINK_DURATION:
+            blink_on = (self.edible_timer // self.BLINK_PERIOD) % 2 == 0
+            self.image = self.copie_image if blink_on else self.blue_image
+
+    def is_active(self) -> bool:
+        """Indique si le fantôme est en jeu (pas en attente dans son coin).
+
+        Un fantôme en attente ne peut ni toucher Pac-Man ni être mangé.
+
+        Returns:
+            True si le fantôme est en jeu, False s'il attend.
+        """
+        return not self.is_respawn
+
+    def draw(self, screen: Screen, cell_size: int, x_offset: int,
+             y_offset: int) -> None:
+        """Dessine le fantôme ; en attente dans son coin, il clignote.
+
+        Args:
+            screen: écran (tableau de pixels) sur lequel dessiner.
+            cell_size: taille d'une case en pixels.
+            x_offset: position horizontale du labyrinthe dans l'écran.
+            y_offset: position verticale du labyrinthe dans l'écran.
+        """
+        if self.is_respawn and (self.timer // self.BLINK_PERIOD) % 2 == 1:
+            return
+        super().draw(screen, cell_size, x_offset, y_offset)
 
     @abstractmethod
     def choose_target(self) -> tuple[int, int]:
@@ -355,61 +470,69 @@ class Ghost(Entity):
         res.append(end)
         return res[::-1]
 
+    def free_directions(self,
+                        grid: list[list[int]]) -> list[tuple[int, int]]:
+        """Liste les directions sans mur depuis la case actuelle.
+
+        Args:
+            grid: grille du labyrinthe.
+
+        Returns:
+            Les directions (dx, dy) possibles.
+        """
+        return [direction for direction in self.WALLS
+                if self.can_move(direction[0], direction[1], grid)]
+
+    def flee_step(self, grid: list[list[int]]) -> tuple[int, int]:
+        """Choisit la direction qui éloigne le plus le fantôme de Pac-Man.
+
+        Le demi-tour n'est pris que s'il n'y a pas d'autre choix, pour
+        éviter les allers-retours sur place. En cas d'égalité, le choix
+        se fait au hasard.
+
+        Args:
+            grid: grille du labyrinthe.
+
+        Returns:
+            La direction (dx, dy) du prochain pas, (0, 0) si bloqué.
+        """
+        directions = self.free_directions(grid)
+        back = (-self.moving[0], -self.moving[1])
+        if len(directions) > 1 and back in directions:
+            directions.remove(back)
+        if not directions:
+            return (0, 0)
+
+        def distance(direction: tuple[int, int]) -> int:
+            nx = self.x + direction[0]
+            ny = self.y + direction[1]
+            return abs(nx - self.pacman.x) + abs(ny - self.pacman.y)
+
+        best = max(distance(direction) for direction in directions)
+        return self.rng.choice([direction for direction in directions
+                                if distance(direction) == best])
+
     def choose_step(self, grid: list[list[int]]) -> None:
         """Décide de la direction du prochain pas (self.moving).
 
-        Le fantôme suit le premier pas du plus court chemin vers sa
-        cible. Sans chemin, il prend une direction libre au hasard ;
-        déjà sur sa cible, il reste immobile.
+        Mangeable, le fantôme fuit Pac-Man. Sinon, il suit le premier
+        pas du plus court chemin vers sa cible ; sans chemin, il prend
+        une direction libre au hasard ; déjà sur sa cible, il reste
+        immobile.
 
         Args:
             grid: grille du labyrinthe.
         """
-        target = self.choose_target()
-        target = self.remind_target(target, grid)
+        if self.is_edible:
+            self.moving = self.flee_step(grid)
+            return
+        target = self.remind_target(self.choose_target(), grid)
         path = self.path_target(grid, target)
-
         if not path:
-            free_directions = [direction for direction in self.WALLS
-                               if self.can_move(direction[0], direction[1],
-                                                grid)]
-            if free_directions:
-                self.moving = random.choice(free_directions)
-            else:
-                self.moving = (0, 0)
+            directions = self.free_directions(grid)
+            self.moving = (self.rng.choice(directions) if directions
+                           else (0, 0))
         elif len(path) == 1:
             self.moving = (0, 0)
         else:
             self.moving = (path[1][0] - self.x, path[1][1] - self.y)
-
-
-class DrawGum():
-    def __init__(self, pos, image):
-        self.x = pos[0]
-        self.y = pos[1]
-        self.image = image
-
-    def current_image(self) -> Image:
-        """Renvoie l'image à dessiner maintenant, à redéfinir si elle change.
-
-        Returns:
-            Le sprite de l'entité.
-        """
-        return self.image
-
-    def draw(self, screen: Screen, cell_size: int, x_offset: int, y_offset: int) -> None:
-        """Dessine le sprite de l'entité, centré dans sa case, entre deux cases selon l'avancement du pas.
-
-        Args:
-            screen: écran (tableau de pixels) sur lequel dessiner.
-            cell_size: taille d'une case en pixels.
-            x_offset: position horizontale du labyrinthe dans l'écran.
-            y_offset: position verticale du labyrinthe dans l'écran.
-        """
-        image = self.current_image()
-        x_start = round((self.x * cell_size) + x_offset)
-        y_start = round((self.y * cell_size) + y_offset)
-        # la case est plus grande que le sprite : on répartit l'espace libre autour
-        padding_x = (cell_size - image.width) // 2
-        padding_y = (cell_size - image.height) // 2
-        screen.draw_image(image, x_start + padding_x, y_start + padding_y)

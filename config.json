@@ -1,9 +1,9 @@
 
 {
     "highscore_filename": "highscore.json",
-    "lives": 3,
-    "pacgum": 900,
-    "points_per_pacgum": 50,
+    "lives": 4,
+    "pacgum": 6,
+    "points_per_pacgum": 10000,
     "points_per_super_pacgum": 100,
     "points_per_ghost": 200,
     "seed": 42,
