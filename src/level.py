@@ -45,7 +45,8 @@ class Level(State):
     def __init__(self, state_machine: StateMachine, nb_pacgum: int,
                  points_per_pacgum: int, points_per_super_pacgum: int,
                  points_per_ghost: int, level_max_time: int, lives: int,
-                 score: int, cheats: Cheats, maze: MazeGenerator) -> None:
+                 score: int, cheats: Cheats, maze: MazeGenerator,
+                 index: int) -> None:
         """Prépare le niveau et place les entités sur des cases libres.
 
         Pac-Man part près du centre, chaque fantôme près d'un coin.
@@ -83,6 +84,7 @@ class Level(State):
         self.score: int = score
         self.end = False
         self.cheats = cheats
+        self.index = index
 
         cell_size = min((MAZE_AREA_WIDTH - 1) // self.maze_width,
                         (MAZE_AREA_HEIGHT - 1) // self.maze_height)
@@ -229,6 +231,8 @@ class Level(State):
                 ghost.edible()
         if not self.gum:
             self.end = True
+            for ghost in self.ghosts:
+                ghost.increase_difficulty(self.index)
 
     def eat_ghost(self, ghost: Ghost) -> None:
         """Mange un fantôme : il retourne dans son coin.

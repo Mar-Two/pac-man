@@ -83,7 +83,7 @@ class Game(State):
                                self.lives,
                                self.score,
                                self.cheats,
-                               maze)
+                               maze, self.index)
         except Exception as e:
             print(f"Error: level {self.index + 1} could not be generated "
                   f"({type(e).__name__}: {e}), back to main menu",

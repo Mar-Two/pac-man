@@ -19,7 +19,7 @@ class ConfigParser:
         "points_per_pacgum": (int, 0, 10_000, 10),
         "points_per_super_pacgum": (int, 0, 100_000, 50),
         "points_per_ghost": (int, 0, 100_000, 200),
-        "level_max_time": (int, 10, 600, 90),
+        "level_max_time": (int, 10, 600, 120),
     }
     LEVEL_RULES: dict[str, tuple[type[int], int, int]] = {
         "width": (int, 14, 28),
