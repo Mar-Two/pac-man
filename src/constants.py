@@ -30,6 +30,7 @@ FONT_FILE = f"{ASSETS_DIR}/other/font.png"
 FONT_WHITE_FILE = f"{ASSETS_DIR}/other/font_white.png"
 FONT_YELLOW_FILE = f"{ASSETS_DIR}/other/font_yellow.png"
 GHOSTS_DIR = f"{ASSETS_DIR}/ghosts"
+BLUE_GHOST = f"{ASSETS_DIR}/ghosts/blue_ghost.png"
 PACMAN_DIR = f"{ASSETS_DIR}/pacman"   # dossiers pacman-right, pacman-left, pacman-up, pacman-down
 PACGUM_DIR = f"{ASSETS_DIR}/other/dot.png"
 SPACGUM_DIR = f"{ASSETS_DIR}/other/strawberry.png"
