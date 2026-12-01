@@ -6,3 +6,4 @@ pacman_subject.pdf
 .pytest_cache/
 build/
 dist/
+.mypy_cache/

@@ -1,3 +1,8 @@
+"""Point d'entrée du jeu : python3 pac-man.py config.json.
+
+Vérifie qu'il y a exactement un argument (le fichier de configuration),
+lit la configuration, puis lance la fenêtre du jeu.
+"""
 import sys
 
 from src.app import App

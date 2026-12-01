@@ -22,8 +22,8 @@ class ConfigParser:
         "level_max_time": (int, 10, 600, 90),
     }
     LEVEL_RULES: dict[str, tuple[type[int], int, int]] = {
-        "width": (int, 14, 29),
-        "height": (int, 10, 29),
+        "width": (int, 14, 28),
+        "height": (int, 10, 28),
     }
 
     DEFAULT_LEVELS: list[dict[str, int]] = [

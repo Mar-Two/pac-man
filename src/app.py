@@ -3,6 +3,7 @@
 Lancée par pac-man.py, qui lui passe la configuration validée.
 """
 import pygame
+from typing import Any
 from .render import Screen
 from .colors import BLACK
 from .constants import SCREEN_WIDTH, SCREEN_HEIGHT, FPS, HIGHSCORE_FILE
@@ -18,9 +19,11 @@ from .cheats import Cheats
 
 
 class App:
-    """Programme principal : crée la fenêtre, les états et fait tourner la boucle."""
+    """Programme principal : crée la fenêtre,
+    les états et fait tourner la boucle.
+    """
 
-    def __init__(self, config_value) -> None:
+    def __init__(self, config_value: dict[str, Any]) -> None:
         """Prépare l'application, sans encore ouvrir la fenêtre.
 
         Args:
@@ -30,9 +33,11 @@ class App:
         self.param_game = config_value
 
     def run(self) -> None:
-        """Ouvre la fenêtre et fait tourner la boucle principale à FPS images par seconde.
+        """Ouvre la fenêtre et fait tourner
+        la boucle principale à FPS images par seconde.
 
-        Rend la main quand la machine à états s'arrête ou que la fenêtre est fermée.
+        Rend la main quand la machine à états s'arrête
+        ou que la fenêtre est fermée.
         """
         pygame.init()
         window = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))

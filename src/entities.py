@@ -6,7 +6,8 @@ from .render import Screen, Image
 
 
 class Entity(ABC):
-    """Entité du labyrinthe : avance de case en case et glisse entre deux cases.
+    """Entité du labyrinthe :
+    avance de case en case et glisse entre deux cases.
 
     Sa position logique (x, y) est toujours une case entière de la grille ;
     seul l'affichage la place entre deux cases pendant un pas.
@@ -124,8 +125,10 @@ class Entity(ABC):
         """
         return self.image
 
-    def draw(self, screen: Screen, cell_size: int, x_offset: int, y_offset: int) -> None:
-        """Dessine le sprite de l'entité, centré dans sa case, entre deux cases selon l'avancement du pas.
+    def draw(self, screen: Screen, cell_size: int,
+             x_offset: int, y_offset: int) -> None:
+        """Dessine le sprite de l'entité, centré dans sa case,
+        entre deux cases selon l'avancement du pas.
 
         Args:
             screen: écran (tableau de pixels) sur lequel dessiner.
@@ -139,7 +142,8 @@ class Entity(ABC):
         draw_y = self.y + self.moving[1] * progress
         x_start = round((draw_x * cell_size) + x_offset)
         y_start = round((draw_y * cell_size) + y_offset)
-        # la case est plus grande que le sprite : on répartit l'espace libre autour
+        # la case est plus grande que le sprite :
+        #                                   on répartit l'espace libre autour
         padding_x = (cell_size - image.width) // 2
         padding_y = (cell_size - image.height) // 2
         screen.draw_image(image, x_start + padding_x, y_start + padding_y)
@@ -153,10 +157,11 @@ class PacMan(Entity):
     """
 
     DEFAULT_DIRECTION = (1, 0)   # regarde à droite tant qu'il n'a pas bougé
-    # ordre des images pendant un pas (indices dans la liste) : 1 → 2 → 3 → 2, puis on recommence à 1
+    # ordre des images pendant un pas (indices dans la liste) : 1 → 2 → 3 → 2
     ANIMATION = (0, 1, 2, 1)
 
-    def __init__(self, pos: tuple[int, int], images: dict[tuple[int, int], list[Image]]) -> None:
+    def __init__(self, pos: tuple[int, int], images: dict[tuple[int, int],
+                 list[Image]]) -> None:
         """Place Pac-Man immobile sur une case.
 
         Args:
@@ -201,7 +206,8 @@ class PacMan(Entity):
             grid: grille du labyrinthe.
         """
         if self.next_direction != (0, 0):
-            if self.can_move(self.next_direction[0], self.next_direction[1], grid):
+            if self.can_move(self.next_direction[0],
+                             self.next_direction[1], grid):
                 self.direction = self.next_direction
                 self.moving = self.next_direction
                 return
@@ -230,27 +236,39 @@ class Ghost(Entity):
     BLINK_DURATION = 150       # dernières images : le fantôme clignote
     BLINK_PERIOD = 10          # images entre deux changements d'image
 
-    def __init__(self, pos: tuple[int, int], image: Image,
-                 pacman: PacMan, blue_image: Image) -> None:
+    def __init__(self, pos: tuple[int, int],
+                 image: Image, dim_image: Image, pacman: PacMan,
+                 blue_image: Image, white_image: Image) -> None:
         """Place le fantôme immobile sur une case.
 
         Args:
             pos: case de départ (x, y) dans la grille.
             image: sprite du fantôme, déjà agrandi à la taille du labyrinthe.
+            dim_image: version sombre du sprite, affichée en alternance
+                quand le fantôme attend dans son coin.
             pacman: Pac-Man, dont le fantôme lit la position.
             blue_image: sprite du fantôme quand il est mangeable.
+            white_image: sprite blanc, en alternance avec le bleu quand
+                le mode mangeable se termine.
         """
         super().__init__(pos, image)
         self.pacman: PacMan = pacman
         self.blue_image = blue_image
+        self.white_image = white_image
         self.copie_image = image
+        self.dim_image = dim_image
         self.is_edible = False
         self.edible_timer = 0
         self.is_respawn = False
         self.timer = 0
         self.rng = random.Random()
 
-    def increase_difficulty(self):
+    def increase_difficulty(self) -> None:
+        """Accélère le fantôme d'un cran,
+        sans descendre sous 14 images par pas.
+
+        Diminue MOVE_DELAY (la durée d'un pas) de 1 image.
+        """
         if self.MOVE_DELAY > 14:
             self.MOVE_DELAY -= 1
 
@@ -324,7 +342,7 @@ class Ghost(Entity):
             self.not_edible()
         elif self.edible_timer <= self.BLINK_DURATION:
             blink_on = (self.edible_timer // self.BLINK_PERIOD) % 2 == 0
-            self.image = self.copie_image if blink_on else self.blue_image
+            self.image = self.white_image if blink_on else self.blue_image
 
     def is_active(self) -> bool:
         """Indique si le fantôme est en jeu (pas en attente dans son coin).
@@ -336,19 +354,21 @@ class Ghost(Entity):
         """
         return not self.is_respawn
 
-    def draw(self, screen: Screen, cell_size: int, x_offset: int,
-             y_offset: int) -> None:
-        """Dessine le fantôme ; en attente dans son coin, il clignote.
+    def current_image(self) -> Image:
+        """Renvoie l'image à dessiner maintenant.
 
-        Args:
-            screen: écran (tableau de pixels) sur lequel dessiner.
-            cell_size: taille d'une case en pixels.
-            x_offset: position horizontale du labyrinthe dans l'écran.
-            y_offset: position verticale du labyrinthe dans l'écran.
+        En attente dans son coin, le fantôme alterne toutes les
+        BLINK_PERIOD images entre son sprite et sa version sombre :
+        il reste visible (même gelé par la triche) tout en montrant
+        qu'il est inactif.
+
+        Returns:
+            La version sombre une tranche sur deux pendant l'attente,
+            sinon l'image actuelle (normale, bleue ou blanche).
         """
         if self.is_respawn and (self.timer // self.BLINK_PERIOD) % 2 == 1:
-            return
-        super().draw(screen, cell_size, x_offset, y_offset)
+            return self.dim_image
+        return self.image
 
     @abstractmethod
     def choose_target(self) -> tuple[int, int]:
@@ -504,6 +524,15 @@ class Ghost(Entity):
             return (0, 0)
 
         def distance(direction: tuple[int, int]) -> int:
+            """Distance de Manhattan entre Pac-Man et la case voisine.
+
+            Args:
+                direction: direction (dx, dy) testée depuis la case actuelle.
+
+            Returns:
+                Nombre de cases (en ligne droite, sans les murs) entre la
+                case voisine dans cette direction et Pac-Man.
+            """
             nx = self.x + direction[0]
             ny = self.y + direction[1]
             return abs(nx - self.pacman.x) + abs(ny - self.pacman.y)

@@ -47,7 +47,8 @@ class Menu(State):
     def __init__(self, state_machine: StateMachine) -> None:
         """Charge les images du menu et sélectionne le premier bouton.
 
-        Les images sont chargées une seule fois ici, et non à chaque image affichée.
+        Les images sont chargées une seule fois ici,
+        et non à chaque image affichée.
 
         Args:
             state_machine: machine à états qui possède ce menu.
@@ -55,8 +56,10 @@ class Menu(State):
         super().__init__(state_machine)
         self.select: int = 0
         self.header: Image = Image(f"{MENU_DIR}/{self.HEADER_FILE}")
-        self.buttons = [Image(f"{MENU_DIR}/{option}.png") for option in self.OPTIONS]
-        self.buttons_selected = [Image(f"{MENU_DIR}/{option}_selected.png") for option in self.OPTIONS]
+        self.buttons = [Image(f"{MENU_DIR}/{option}.png")
+                        for option in self.OPTIONS]
+        self.buttons_selected = [Image(f"{MENU_DIR}/{option}_selected.png")
+                                 for option in self.OPTIONS]
 
     def on_enter(self) -> None:
         """Resélectionne le premier bouton à chaque ouverture du menu."""
@@ -71,7 +74,8 @@ class Menu(State):
         pass
 
     def handle_event(self, event: pygame.event.Event) -> None:
-        """Navigue entre les boutons (haut/bas, W/S) et valide (espace, entrée).
+        """Navigue entre les boutons (haut/bas, W/S)
+        et valide (espace, entrée).
 
         Args:
             event: événement reçu par la boucle principale.
@@ -100,18 +104,21 @@ class Menu(State):
         screen.draw_image(self.header, header_x, header_y)
         for i in range(len(self.OPTIONS)):
             button_y = first_button_y + i * step_y
-            image = self.buttons_selected[i] if i == self.select else self.buttons[i]
+            image = (self.buttons_selected[i]
+                     if i == self.select else self.buttons[i])
             button_x = (screen.width - image.width) // 2
             screen.draw_image(image, button_x, button_y)
 
 
 class MainMenu(Menu):
-    """Menu d'accueil : jouer, voir les scores, lire les instructions ou quitter."""
+    """Menu d'accueil : jouer, voir les scores,
+    lire les instructions ou quitter.
+    """
 
     OPTIONS = ("play", "scores", "instructions", "quit")
     HEADER_FILE = "header_main.png"
 
-    def __init__(self, state_machine, game: Game):
+    def __init__(self, state_machine: StateMachine, game: Game) -> None:
         """Prépare le menu et retient la partie à lancer.
 
         Args:
@@ -141,13 +148,16 @@ class MainMenu(Menu):
 
 
 class PauseMenu(Menu):
-    """Menu de pause : reprendre, tricher, retourner au menu principal ou quitter."""
+    """Menu de pause : reprendre, tricher,
+    retourner au menu principal ou quitter.
+    """
 
     OPTIONS = ("resume", "cheat", "main_menu", "quit")
     HEADER_FILE = "header_pause.png"
 
     def on_select(self, option: str) -> None:
-        """Reprend la partie, active la triche, retourne au menu principal ou quitte le programme.
+        """Reprend la partie, active la triche,
+        retourne au menu principal ou quitte le programme.
 
         Args:
             option: nom du bouton validé.
@@ -552,7 +562,8 @@ class CheatMenu(State):
         for i, option in enumerate(self.OPTIONS):
             y = (SCORES_AREA_Y + i * row_height +
                  (row_height - CHECKBOX_SIZE) // 2)
-            font = self.fonts.highlight if i == self.select else self.fonts.text
+            font = (self.fonts.highlight
+                    if i == self.select else self.fonts.text)
             font.draw_text(screen, option, SCORES_AREA_X + CHEAT_MARGIN_X, y)
             active = self._is_active(option)
             right_x = (SCORES_AREA_X + SCORES_AREA_WIDTH -

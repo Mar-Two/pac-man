@@ -5,8 +5,23 @@ from .render import Image
 
 class Chaser(Ghost):
     """Chasseur : poursuit Pac-Man directement par l'arrière."""
-    def __init__(self, pos, image, pacman, blue_image):
-        super().__init__(pos, image, pacman, blue_image)
+    def __init__(self, pos: tuple[int, int],
+                 image: Image, dim_image: Image,
+                 pacman: PacMan, blue_image: Image, white_image: Image):
+        """Place le chasseur immobile sur une case.
+
+        Args:
+            pos: case de départ (x, y) dans la grille.
+            image: sprite du fantôme, déjà agrandi à la taille du labyrinthe.
+            dim_image: version sombre du sprite, affichée en alternance
+                quand le fantôme attend dans son coin.
+            pacman: Pac-Man, dont le fantôme lit la position.
+            blue_image: sprite du fantôme quand il est mangeable.
+            white_image: sprite blanc, en alternance avec le bleu quand
+                le mode mangeable se termine.
+        """
+        super().__init__(pos, image, dim_image, pacman,
+                         blue_image, white_image)
         self.timer = 200
 
     def choose_target(self) -> tuple[int, int]:
@@ -23,8 +38,23 @@ class Ambusher(Ghost):
 
     AHEAD = 4   # nombre de cases visées devant Pac-Man
 
-    def __init__(self, pos, image, pacman, blue_image):
-        super().__init__(pos, image, pacman, blue_image)
+    def __init__(self, pos: tuple[int, int],
+                 image: Image, dim_image: Image,
+                 pacman: PacMan, blue_image: Image, white_image: Image):
+        """Place l'embusqué immobile sur une case.
+
+        Args:
+            pos: case de départ (x, y) dans la grille.
+            image: sprite du fantôme, déjà agrandi à la taille du labyrinthe.
+            dim_image: version sombre du sprite, affichée en alternance
+                quand le fantôme attend dans son coin.
+            pacman: Pac-Man, dont le fantôme lit la position.
+            blue_image: sprite du fantôme quand il est mangeable.
+            white_image: sprite blanc, en alternance avec le bleu quand
+                le mode mangeable se termine.
+        """
+        super().__init__(pos, image, dim_image, pacman,
+                         blue_image, white_image)
         self.timer = 150
 
     def choose_target(self) -> tuple[int, int]:
@@ -49,17 +79,25 @@ class Pincer(Ghost):
     derrière, l'autre par le côté opposé.
     """
 
-    def __init__(self, pos: tuple[int, int], image: Image, pacman: PacMan,
-                 chaser: Chaser, blue_image) -> None:
+    def __init__(self, pos: tuple[int, int],
+                 image: Image, dim_image: Image,
+                 pacman: PacMan, chaser: Chaser,
+                 blue_image: Image, white_image: Image) -> None:
         """Place le fantôme immobile sur une case et retient le chasseur.
 
         Args:
             pos: case de départ (x, y) dans la grille.
             image: sprite du fantôme, déjà agrandi à la taille du labyrinthe.
+            dim_image: version sombre du sprite, affichée en alternance
+                quand le fantôme attend dans son coin.
             pacman: Pac-Man, dont le fantôme lit la position.
             chaser: le chasseur, dont la position sert à calculer la cible.
+            blue_image: sprite du fantôme quand il est mangeable.
+            white_image: sprite blanc, en alternance avec le bleu quand
+                le mode mangeable se termine.
         """
-        super().__init__(pos, image, pacman, blue_image)
+        super().__init__(pos, image, dim_image, pacman,
+                         blue_image, white_image)
         self.chaser = chaser
         self.timer = 100
 
@@ -89,18 +127,25 @@ class Patroller(Ghost):
     CHASE_DISTANCE = 5     # plus proche que ça : poursuite de Pac-Man
     PATROL_DISTANCE = 9    # plus loin que ça : reprise de la ronde
 
-    def __init__(self, pos: tuple[int, int], image: Image, pacman: PacMan,
-                 blue_image: Image, route: list[tuple[int, int]]) -> None:
+    def __init__(self, pos: tuple[int, int],
+                 image: Image, dim_image: Image,
+                 pacman: PacMan, blue_image: Image, white_image: Image,
+                 route: list[tuple[int, int]]) -> None:
         """Place le fantôme immobile sur une case, en mode ronde.
 
         Args:
             pos: case de départ (x, y) dans la grille.
             image: sprite du fantôme, déjà agrandi à la taille du labyrinthe.
+            dim_image: version sombre du sprite, affichée en alternance
+                quand le fantôme attend dans son coin.
             pacman: Pac-Man, dont le fantôme lit la position.
             blue_image: sprite du fantôme quand il est mangeable.
+            white_image: sprite blanc, en alternance avec le bleu quand
+                le mode mangeable se termine.
             route: les coins à visiter, dans l'ordre de la ronde.
         """
-        super().__init__(pos, image, pacman, blue_image)
+        super().__init__(pos, image, dim_image, pacman,
+                         blue_image, white_image)
         self.route = route
         self.route_index = self.first_corner()
         self.chasing = False

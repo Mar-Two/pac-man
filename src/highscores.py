@@ -72,7 +72,8 @@ class Highscores:
     def _sort_and_trim(self) -> None:
         """Trie par score décroissant et garde les MAX_ENTRIES premières.
 
-        Le tri est stable : à score égal, l'entrée la plus ancienne reste devant.
+        Le tri est stable :
+        à score égal, l'entrée la plus ancienne reste devant.
         """
         self.entries.sort(key=lambda entry: entry[1], reverse=True)
         self.entries = self.entries[:self.MAX_ENTRIES]

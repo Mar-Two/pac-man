@@ -1,4 +1,6 @@
-"""Couche d'affichage : seul module autorisé à utiliser pygame pour dessiner."""
+"""Couche d'affichage :
+seul module autorisé à utiliser pygame pour dessiner.
+"""
 import pygame
 
 
@@ -24,9 +26,11 @@ class Image:
         self.pixels = pygame.image.tobytes(surface, "RGBA")
         self.rgb_pixels = pygame.image.tobytes(surface, "RGB")
         if size is not None and size != (self.width, self.height):
-            # redimensionner AVANT de changer width / height : _resize_pixels lit la taille d'origine
+            # redimensionner AVANT de changer width / height :
+            #                          _resize_pixels lit la taille d'origine
             self.pixels = self._resize_pixels(self.pixels, 4, size[0], size[1])
-            self.rgb_pixels = self._resize_pixels(self.rgb_pixels, 3, size[0], size[1])
+            self.rgb_pixels = self._resize_pixels(self.rgb_pixels, 3,
+                                                  size[0], size[1])
             self.width = size[0]
             self.height = size[1]
         self.spans = []
@@ -34,7 +38,8 @@ class Image:
             row_spans = []
             start = None
             for x in range(self.width):
-                alpha = self.pixels[(y * self.width + x) * self.bytes_per_pixel + 3]
+                alpha = self.pixels[(y * self.width + x) *
+                                    self.bytes_per_pixel + 3]
                 if alpha != 0 and start is None:
                     start = x
                 elif alpha == 0 and start is not None:
@@ -46,7 +51,8 @@ class Image:
 
     def _resize_pixels(self, pixels: bytes, bytes_per_pixel: int,
                        new_width: int, new_height: int) -> bytes:
-        """Redimensionne des pixels au plus proche voisin, à n'importe quelle taille.
+        """Redimensionne des pixels au plus proche voisin,
+        à n'importe quelle taille.
 
         Chaque pixel de la nouvelle image recopie le pixel d'origine
         qui tombe au même endroit, en proportion.
@@ -104,16 +110,19 @@ class Screen:
         self.pixel_array[:] = pixel * (self.width * self.height)
 
     def put_to_window(self, window: pygame.Surface) -> None:
-        """Affiche l'écran dans la fenêtre (équivalent de mlx_put_image_to_window).
+        """Affiche l'écran dans la fenêtre
+        (équivalent de mlx_put_image_to_window).
 
         Args:
             window: fenêtre pygame renvoyée par pygame.display.set_mode().
         """
-        image = pygame.image.frombuffer(self.pixel_array, (self.width, self.height), "RGB")
+        image = pygame.image.frombuffer(self.pixel_array, (self.width,
+                                                           self.height), "RGB")
         window.blit(image, (0, 0))
         pygame.display.flip()
 
-    def draw_rect(self, x: int, y: int, width: int, height: int, color: tuple[int, int, int]) -> None:
+    def draw_rect(self, x: int, y: int, width: int, height: int,
+                  color: tuple[int, int, int]) -> None:
         """Dessine un rectangle plein.
 
         La partie qui sort de l'écran est coupée ; un rectangle
@@ -138,7 +147,8 @@ class Screen:
             end = start + (right - left) * self.bytes_per_pixel
             self.pixel_array[start:end] = pixel * (right - left)
 
-    def draw_line(self, start: tuple[float, float], end: tuple[float, float], color: tuple[int, int, int]) -> None:
+    def draw_line(self, start: tuple[float, float], end: tuple[float, float],
+                  color: tuple[int, int, int]) -> None:
         """Dessine une ligne d'1 pixel, horizontale ou verticale.
 
         Les coordonnées sont arrondies au pixel le plus proche
@@ -157,9 +167,11 @@ class Screen:
         x_end = round(end[0])
         y_end = round(end[1])
         if y_start == y_end:
-            self.draw_rect(min(x_start, x_end), y_start, abs(x_end - x_start) + 1, 1, color)
+            self.draw_rect(min(x_start, x_end), y_start,
+                           abs(x_end - x_start) + 1, 1, color)
         elif x_start == x_end:
-            self.draw_rect(x_start, min(y_start, y_end), 1, abs(y_end - y_start) + 1, color)
+            self.draw_rect(x_start, min(y_start, y_end), 1,
+                           abs(y_end - y_start) + 1, color)
         else:
             raise ValueError("diagonal line not supported.")
 
@@ -183,9 +195,11 @@ class Screen:
                 if start >= end:
                     continue
                 src = (row * image.width + start) * self.bytes_per_pixel
-                dst = ((y + row) * self.width + (x + start)) * self.bytes_per_pixel
+                dst = (((y + row) * self.width +
+                        (x + start)) * self.bytes_per_pixel)
                 length = (end - start) * self.bytes_per_pixel
-                self.pixel_array[dst:dst + length] = image.rgb_pixels[src:src + length]
+                self.pixel_array[dst:dst + length] = image.rgb_pixels[src:src +
+                                                                      length]
 
     def draw_image_part(self, image: Image,
                         src_x: int, src_y: int,
@@ -217,10 +231,13 @@ class Screen:
                 end = min(end, src_x + self.width - x)
                 if start >= end:
                     continue
-                src = ((row + src_y) * image.width + start) * self.bytes_per_pixel
-                dst = ((y + row) * self.width + (x + start - src_x)) * self.bytes_per_pixel
+                src = (((row + src_y) * image.width + start) *
+                       self.bytes_per_pixel)
+                dst = (((y + row) * self.width + (x + start - src_x)) *
+                       self.bytes_per_pixel)
                 length = (end - start) * self.bytes_per_pixel
-                self.pixel_array[dst:dst + length] = image.rgb_pixels[src:src + length]
+                self.pixel_array[dst:dst + length] = image.rgb_pixels[src:src +
+                                                                      length]
 
 
 class Font:

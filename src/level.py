@@ -7,7 +7,7 @@ from .colors import DARK_BLUE
 from .constants import (GHOSTS_DIR, MAZE_AREA_HEIGHT, MAZE_AREA_WIDTH,
                         MIN_CELL_SIZE, PACMAN_DIR, SCREEN_HEIGHT,
                         SCREEN_WIDTH, SPRITE_CELL_RATIO,
-                        PACGUM_DIR, SPACGUM_DIR, FPS, BLUE_GHOST)
+                        PACGUM_DIR, SPACGUM_DIR, FPS, BLUE_GHOST, WHITE_GHOST)
 from .entities import Ghost, PacMan
 from .ghosts import Ambusher, Chaser, Pincer, Patroller
 from .render import Image, Screen
@@ -115,22 +115,27 @@ class Level(State):
 
         ghost_images = [Image(f"{GHOSTS_DIR}/{name}.png", sprite_size)
                         for name in self.GHOST_SPRITES]
+        ghost_dim_images = [Image(f"{GHOSTS_DIR}/{name}_dim.png", sprite_size)
+                            for name in self.GHOST_SPRITES]
         blue_ghost = Image(BLUE_GHOST, sprite_size)
+        white_ghost = Image(WHITE_GHOST, sprite_size)
 
         self.pacman = PacMan(pacman_spawn, pacman_images)
-        chaser = Chaser(ghosts_spawn[0], ghost_images[0],
-                        self.pacman, blue_ghost)
+        chaser = Chaser(ghosts_spawn[0], ghost_images[0], ghost_dim_images[0],
+                        self.pacman, blue_ghost, white_ghost)
         ambusher = Ambusher(ghosts_spawn[1], ghost_images[1],
-                            self.pacman, blue_ghost)
-        pincer = Pincer(ghosts_spawn[2], ghost_images[2], self.pacman,
-                        chaser, blue_ghost)
+                            ghost_dim_images[1], self.pacman,
+                            blue_ghost, white_ghost)
+        pincer = Pincer(ghosts_spawn[2], ghost_images[2], ghost_dim_images[2],
+                        self.pacman, chaser, blue_ghost, white_ghost)
         # ronde du patrouilleur : les quatre coins, dans le sens horaire
         route = [(0, 0),
                  (self.maze_width - 1, 0),
                  (self.maze_width - 1, self.maze_height - 1),
                  (0, self.maze_height - 1)]
-        patroller = Patroller(ghosts_spawn[3], ghost_images[3], self.pacman,
-                              blue_ghost, route)
+        patroller = Patroller(ghosts_spawn[3], ghost_images[3],
+                              ghost_dim_images[3], self.pacman,
+                              blue_ghost, white_ghost, route)
         self.ghosts: list[Ghost] = [chaser, ambusher, pincer, patroller]
         self.release_ghosts()
 
@@ -284,7 +289,8 @@ class Level(State):
         self.respawn_all_ghosts()
 
     def update(self) -> None:
-        """Fait avancer le chrono, Pac-Man et les fantômes, puis gère les contacts.
+        """Fait avancer le chrono, Pac-Man et les fantômes,
+        puis gère les contacts.
 
         Temps écoulé : une vie est perdue, tout le monde est replacé et
         le chrono repart ; rien d'autre ne bouge pendant cette image.
