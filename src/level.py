@@ -11,6 +11,7 @@ from .entities import Ghost, PacMan, DrawGum
 from .ghosts import Ambusher, Chaser, Pincer, Shy
 from .render import Image, Screen
 from .state_machine import State, StateMachine
+from .cheats import Cheats
 
 
 class Level(State):
@@ -36,11 +37,12 @@ class Level(State):
                       (-1, 0): "left",
                       (0, -1): "up",
                       (0, 1): "down"}
+    SPEED_MULTIPLIER = 2
 
     def __init__(self, state_machine: StateMachine, nb_pacgum: int,
                  points_per_pacgum: int, points_per_super_pacgum: int,
                  points_per_ghost: int, level_max_time: int, lives: int,
-                 score: int, maze: MazeGenerator) -> None:
+                 score: int, cheats: Cheats, maze: MazeGenerator) -> None:
         """Prépare le niveau et place les entités sur des cases libres.
 
         Pac-Man part près du centre, chaque fantôme près d'un coin.
@@ -55,6 +57,7 @@ class Level(State):
             level_max_time: temps maximal du niveau, en secondes.
             lives: vies restantes de Pac-Man au début du niveau.
             score: score de la partie au début du niveau.
+            cheats: état du mode triche, lu à chaque update.
             maze: labyrinthe généré pour ce niveau.
 
         Raises:
@@ -76,6 +79,7 @@ class Level(State):
         self.lives = lives
         self.score: int = score
         self.end = False
+        self.cheats = cheats
 
         cell_size = min((MAZE_AREA_WIDTH - 1) // self.maze_width,
                         (MAZE_AREA_HEIGHT - 1) // self.maze_height)
@@ -228,14 +232,22 @@ class Level(State):
         (self.end) quand il n'en reste plus. Un contact avec un
         fantôme retire une vie et replace tout le monde, sans
         redonner de temps.
-        """
-        self.frame_left -= 1
-        if self.frame_left <= 0:
-            self.lose_life()
-            self.reset_timer()
-            return
 
-        self.pacman.update(self.maze_grid)
+        Triche : infinite_time fige le chrono, speed fait avancer
+        Pac-Man SPEED_MULTIPLIER fois par image, freeze_ghosts fige
+        les fantômes, invincible ignore leurs contacts (seulement eux :
+        la fin du chrono fait toujours perdre une vie).
+        """
+        if not self.cheats.infinite_time:
+            self.frame_left -= 1
+            if self.frame_left <= 0:
+                self.lose_life()
+                self.reset_timer()
+                return
+
+        steps = self.SPEED_MULTIPLIER if self.cheats.speed else 1
+        for _ in range(steps):
+            self.pacman.update(self.maze_grid)
 
         if (self.pacman.x, self.pacman.y) in self.gum:
             self.gum.pop((self.pacman.x, self.pacman.y))
@@ -248,12 +260,14 @@ class Level(State):
         if not self.gum:
             self.end = True
 
-        for ghost in self.ghosts:
-            ghost.update(self.maze_grid)
-        for ghost in self.ghosts:
-            if self.pacman.touches(ghost):
-                self.lose_life()
-                break
+        if not self.cheats.freeze_ghosts:
+            for ghost in self.ghosts:
+                ghost.update(self.maze_grid)
+        if not self.cheats.invincible:
+            for ghost in self.ghosts:
+                if self.pacman.touches(ghost):
+                    self.lose_life()
+                    break
 
     def find_spawn(self, pos: tuple[int, int]) -> tuple[int, int]:
         """Cherche la case libre la plus proche d'un point du labyrinthe.

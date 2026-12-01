@@ -5,6 +5,7 @@ from .constants import HUD_PANEL_WIDTH, MENU_DIR, PACMAN_DIR, SCREEN_WIDTH
 from .fonts import Fonts
 from .highscores import Highscores
 from .render import Image, Screen
+from .cheats import Cheats
 if TYPE_CHECKING:
     from .game import Game
 
@@ -43,15 +44,19 @@ class Hud:
     draw(), elles sont donc toujours à jour.
     """
 
-    def __init__(self, fonts: Fonts, highscores: Highscores) -> None:
+    def __init__(self, fonts: Fonts,
+                 highscores: Highscores,
+                 cheats: Cheats) -> None:
         """Charge une seule fois les images du HUD.
 
         Args:
             fonts: polices du jeu (le HUD écrit en petite police).
             highscores: meilleurs scores, pour afficher le record.
+            cheats: état du mode triche, pour afficher « CHEAT ON ».
         """
         self.fonts: Fonts = fonts
         self.highscores: Highscores = highscores
+        self.cheats = cheats
         self.left_panel: Image = Image(HUD_LEFT_FILE)
         self.right_panel: Image = Image(HUD_RIGHT_FILE)
         self.life_icon: Image = Image(LIFE_ICON_FILE,
@@ -103,8 +108,10 @@ class Hud:
     def draw(self, screen: Screen, game: "Game") -> None:
         """Dessine les deux panneaux, puis les valeurs de la partie.
 
-        À gauche le record et les vies, à droite le niveau sous la
-        forme « niveau actuel/nombre de niveaux ».
+        À gauche le score, le record et les vies ; à droite le niveau
+        (« niveau actuel/nombre de niveaux »), le temps restant
+        (m:ss), les pacgums restantes, et « CHEAT ON » si au moins un
+        interrupteur de triche est activé.
 
         Args:
             screen: écran (tableau de pixels) sur lequel dessiner.
@@ -124,3 +131,5 @@ class Hud:
         self._draw_centered(screen, str(len(game.level.gum)),
                             RIGHT_CENTER_X, PACGUMS_Y)
         self._draw_centered(screen, time_text, RIGHT_CENTER_X, TIME_Y)
+        if self.cheats.any_active():
+            self._draw_centered(screen, "CHEAT ON", RIGHT_CENTER_X, CHEAT_Y)

@@ -7,11 +7,14 @@ from .render import Screen
 from .colors import BLACK
 from .constants import SCREEN_WIDTH, SCREEN_HEIGHT, FPS, HIGHSCORE_FILE
 from .state_machine import StateMachine
-from .menus import MainMenu, PauseMenu, InstructionsScreen, HighscoresScreen, EndScreen
+from .menus import (MainMenu, PauseMenu,
+                    InstructionsScreen, HighscoresScreen,
+                    EndScreen, CheatMenu)
 from .game import Game
 from .highscores import Highscores
 from .fonts import Fonts
 from .hud import Hud
+from .cheats import Cheats
 
 
 class App:
@@ -38,17 +41,19 @@ class App:
         clock = pygame.time.Clock()
 
         fonts = Fonts()
+        cheats = Cheats()
         highscores = Highscores(HIGHSCORE_FILE)
         machine = StateMachine()
         end_screen = EndScreen(machine, fonts, highscores)
-        hud = Hud(fonts, highscores)
-        game = Game(machine, end_screen, hud, self.param_game)
+        hud = Hud(fonts, highscores, cheats)
+        game = Game(machine, end_screen, hud, cheats, self.param_game)
         machine.add("game", game)
         machine.add("main_menu", MainMenu(machine, game))
         machine.add("pause_menu", PauseMenu(machine))
         machine.add("instructions", InstructionsScreen(machine))
         machine.add("highscores", HighscoresScreen(machine, fonts, highscores))
         machine.add("end_screen", end_screen)
+        machine.add("cheat_menu", CheatMenu(machine, fonts, cheats))
         machine.change("main_menu")
 
         while machine.running:

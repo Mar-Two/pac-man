@@ -8,6 +8,7 @@ from .constants import MENU_DIR, FPS
 from .game import Game
 from .highscores import Highscores
 from .fonts import Fonts
+from .cheats import Cheats
 
 # tailles fixes en pixels (les largeurs viennent des images elles-mêmes)
 HEADER_HEIGHT = 120
@@ -28,6 +29,8 @@ END_TOP_X = 412
 END_TOP_Y = 362
 END_TOP_WIDTH = 456
 END_TOP_HEIGHT = 296
+CHEAT_MARGIN_X = 48
+CHECKBOX_SIZE = 32
 
 
 class Menu(State):
@@ -152,11 +155,27 @@ class PauseMenu(Menu):
         if option == "resume":
             self.state_machine.change("game")
         elif option == "cheat":
-            print("'cheat' from PauseMenu")
+            self.state_machine.change("cheat_menu")
         elif option == "main_menu":
             self.state_machine.change("main_menu")
         elif option == "quit":
             self.state_machine.running = False
+
+    def handle_event(self, event: pygame.event.Event) -> None:
+        """Reprend la partie sur Échap, sinon laisse Menu gérer la touche.
+
+        Échap fait comme le bouton « resume », comme Échap revient à
+        l'écran précédent partout ailleurs ; les autres touches
+        (flèches, Entrée) sont transmises à Menu.handle_event.
+
+        Args:
+            event: événement reçu par la boucle principale.
+        """
+        if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_ESCAPE:
+                self.state_machine.change("game")
+            else:
+                super().handle_event(event)
 
 
 class InstructionsScreen(State):
@@ -413,3 +432,142 @@ class EndScreen(State):
             cursor_x = name_x + self.fonts.text.text_width(self.name)
             self.fonts.text.draw_text(screen, "_", cursor_x, name_y)
         self.scores_table.draw(screen)
+
+
+class CheatMenu(State):
+    """Menu triche, ouvert depuis la pause : une ligne par cheat.
+
+    Les interrupteurs (et SKIP LEVEL, annulable) ont une case à
+    cocher ; +1 LIFE affiche le nombre de vies demandées. La ligne
+    sélectionnée est écrite en jaune, indépendamment de l'état du
+    cheat. Le menu ne fait que modifier Cheats : la partie applique
+    les effets quand elle reprend.
+    """
+
+    OPTIONS = ("INVINCIBLE",
+               "FREEZE GHOSTS",
+               "SPEED",
+               "INFINITE TIME",
+               "+1 LIFE",
+               "SKIP LEVEL")
+
+    def __init__(self, state_machine: StateMachine,
+                 fonts: Fonts,
+                 cheats: Cheats) -> None:
+        """Charge une seule fois le fond et les deux images de case.
+
+        Args:
+            state_machine: machine à états qui possède ce menu.
+            fonts: polices du jeu, créées dans App.
+            cheats: état du mode triche, partagé avec le HUD et la partie.
+        """
+        super().__init__(state_machine)
+        self.fonts: Fonts = fonts
+        self.cheats: Cheats = cheats
+        self.background: Image = Image(f"{MENU_DIR}/cheats_background.png")
+        self.checkbox_on: Image = Image(f"{MENU_DIR}/checkbox_on.png")
+        self.checkbox_off: Image = Image(f"{MENU_DIR}/checkbox_off.png")
+        self.select: int = 0
+
+    def _is_active(self, option: str) -> bool | None:
+        """Renvoie l'état de la case d'une option.
+
+        Args:
+            option: nom de l'option, tiré de OPTIONS.
+
+        Returns:
+            True ou False pour une option avec case (cochée ou non),
+            None pour une option sans case (+1 LIFE).
+        """
+        if option == "INVINCIBLE":
+            return self.cheats.invincible
+        elif option == "FREEZE GHOSTS":
+            return self.cheats.freeze_ghosts
+        elif option == "SPEED":
+            return self.cheats.speed
+        elif option == "INFINITE TIME":
+            return self.cheats.infinite_time
+        elif option == "SKIP LEVEL":
+            return self.cheats.skip_level
+        return None
+
+    def _activate(self, option: str) -> None:
+        """Applique l'appui sur Entrée à une option.
+
+        Inverse un interrupteur ou SKIP LEVEL (un second appui annule
+        la demande) ; +1 LIFE ajoute une vie de plus à la demande.
+
+        Args:
+            option: nom de l'option validée, tiré de OPTIONS.
+        """
+        if option == "INVINCIBLE":
+            self.cheats.invincible = not self.cheats.invincible
+        elif option == "FREEZE GHOSTS":
+            self.cheats.freeze_ghosts = not self.cheats.freeze_ghosts
+        elif option == "SPEED":
+            self.cheats.speed = not self.cheats.speed
+        elif option == "INFINITE TIME":
+            self.cheats.infinite_time = not self.cheats.infinite_time
+        elif option == "+1 LIFE":
+            self.cheats.extra_lives += 1
+        elif option == "SKIP LEVEL":
+            self.cheats.skip_level = not self.cheats.skip_level
+
+    def on_enter(self) -> None:
+        """Remet le curseur sur la première ligne à chaque ouverture."""
+        self.select = 0
+
+    def handle_event(self, event: pygame.event.Event) -> None:
+        """Déplace la sélection, active l'option ou revient à la pause.
+
+        Haut/bas (ou W/S) bouclent d'une extrémité à l'autre, Entrée
+        ou Espace activent la ligne sélectionnée, Échap revient au
+        menu pause.
+
+        Args:
+            event: événement reçu par la boucle principale.
+        """
+        if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_DOWN or event.key == pygame.K_s:
+                self.select = (self.select + 1) % len(self.OPTIONS)
+            elif event.key == pygame.K_UP or event.key == pygame.K_w:
+                self.select = (self.select - 1) % len(self.OPTIONS)
+            elif event.key == pygame.K_SPACE or event.key == pygame.K_RETURN:
+                self._activate(self.OPTIONS[self.select])
+            elif event.key == pygame.K_ESCAPE:
+                self.state_machine.change("pause_menu")
+
+    def draw(self, screen: Screen) -> None:
+        """Dessine le fond, puis une ligne par option dans le cadre.
+
+        Les lignes se partagent la hauteur du cadre ; le nom est à
+        gauche, la case (ou le nombre de vies demandées) à droite,
+        alignés sur le même y.
+
+        Args:
+            screen: écran (tableau de pixels) sur lequel dessiner.
+        """
+        screen.draw_image(self.background, 0, 0)
+        row_height = SCORES_AREA_HEIGHT // len(self.OPTIONS)
+        for i, option in enumerate(self.OPTIONS):
+            y = (SCORES_AREA_Y + i * row_height +
+                 (row_height - CHECKBOX_SIZE) // 2)
+            font = self.fonts.highlight if i == self.select else self.fonts.text
+            font.draw_text(screen, option, SCORES_AREA_X + CHEAT_MARGIN_X, y)
+            active = self._is_active(option)
+            right_x = (SCORES_AREA_X + SCORES_AREA_WIDTH -
+                       CHEAT_MARGIN_X - CHECKBOX_SIZE)
+            if active is not None:
+                if active:
+                    screen.draw_image(self.checkbox_on, right_x, y)
+                else:
+                    screen.draw_image(self.checkbox_off, right_x, y)
+            else:
+                pending = ""
+                if option == "+1 LIFE" and self.cheats.extra_lives > 0:
+                    pending = f"+{self.cheats.extra_lives}"
+                if pending:
+                    width = self.fonts.highlight.text_width(pending)
+                    x = (SCORES_AREA_X + SCORES_AREA_WIDTH -
+                         CHEAT_MARGIN_X - width)
+                    self.fonts.highlight.draw_text(screen, pending, x, y)

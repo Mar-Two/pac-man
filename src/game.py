@@ -8,6 +8,7 @@ from mazegenerator import MazeGenerator
 from .level import Level
 from .render import Screen
 from .hud import Hud
+from .cheats import Cheats
 from .state_machine import State, StateMachine
 if TYPE_CHECKING:
     from .menus import EndScreen
@@ -22,7 +23,7 @@ class Game(State):
     """
 
     def __init__(self, state_machine: StateMachine, end_screen: "EndScreen",
-                 hud: Hud, param_game: dict[str, Any]) -> None:
+                 hud: Hud, cheats: Cheats, param_game: dict[str, Any]) -> None:
         """Prépare la partie à partir de la configuration validée.
 
         Aucun niveau n'est encore créé : new_game() s'en charge quand le
@@ -32,11 +33,13 @@ class Game(State):
             state_machine: machine à états qui possède cette partie.
             end_screen: écran de fin, qui reçoit le résultat de la partie.
             hud: HUD dessiné sur les côtés pendant la partie.
+            cheats: état du mode triche, partagé avec le menu triche.
             param_game: configuration validée (dico_game du parsing).
         """
         super().__init__(state_machine)
         self.end_screen = end_screen
         self.hud = hud
+        self.cheats = cheats
         self.param_game = param_game
         self.index = 0
         self.levels: list[tuple[int, int]] = []
@@ -78,6 +81,7 @@ class Game(State):
                                self.param_game["level_max_time"],
                                self.lives,
                                self.score,
+                               self.cheats,
                                maze)
         except Exception as e:
             print(f"Error: level {self.index + 1} could not be generated "
@@ -90,6 +94,9 @@ class Game(State):
     def new_game(self) -> bool:
         """Remet la partie à zéro et charge le premier niveau.
 
+        Les demandes de triche en attente (vies, passage de niveau)
+        sont annulées ; les interrupteurs restent comme ils sont.
+
         Returns:
             True si le premier niveau est prêt, False sinon : la partie
             ne doit alors pas démarrer.
@@ -97,6 +104,8 @@ class Game(State):
         self.index = 0
         self.lives = self.param_game["lives"]
         self.score = 0
+        self.cheats.extra_lives = 0
+        self.cheats.skip_level = False
         return self.load_level()
 
     def on_exit(self) -> None:
@@ -107,18 +116,30 @@ class Game(State):
     def update(self) -> None:
         """Fait avancer le niveau en cours et gère la fin de partie.
 
-        Le score et les vies sont recopiés depuis le niveau juste après
-        son update, avant tout le reste, pour ne perdre aucun point.
-        Niveau terminé : passe au suivant, ou, après le dernier, la
-        partie est gagnée. Vies à 0 : la partie est perdue. Dans les
-        deux cas, le résultat (avec le score) est donné à l'écran de
-        fin, puis le jeu y passe.
+        Les vies demandées par la triche sont d'abord ajoutées au
+        niveau. Le score et les vies sont recopiés depuis le niveau
+        juste après son update, avant tout le reste, pour ne perdre
+        aucun point. Un passage de niveau demandé par la triche
+        termine le niveau. Niveau terminé : passe au suivant, ou,
+        après le dernier, la partie est gagnée. Vies à 0 : la partie
+        est perdue. Dans les deux cas, le résultat (avec le score) est
+        donné à l'écran de fin, puis le jeu y passe.
         """
         assert self.level is not None
+
+        if self.cheats.extra_lives > 0:
+            self.level.lives += self.cheats.extra_lives
+            self.cheats.extra_lives = 0
+
         self.level.update()
 
         self.score = self.level.score
         self.lives = self.level.lives
+
+        if self.cheats.skip_level:
+            self.level.end = True
+            self.cheats.skip_level = False
+
         if self.level.end:
             self.index += 1
             if self.index >= len(self.levels):
