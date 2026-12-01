@@ -85,12 +85,22 @@ class Hud:
             screen: écran (tableau de pixels) sur lequel dessiner.
             lives: vies restantes du joueur.
         """
-        n = min(lives, MAX_LIFE_ICONS)
-        width = n * LIFE_ICON_SIZE + (n - 1) * LIFE_ICON_GAP
-        start_x = LEFT_CENTER_X - width // 2
-        for i in range(n):
-            x = start_x + i * (LIFE_ICON_SIZE + LIFE_ICON_GAP)
-            screen.draw_image(self.life_icon, x, LIVES_Y)
+        if lives <= MAX_LIFE_ICONS:
+            width = lives * LIFE_ICON_SIZE + (lives - 1) * LIFE_ICON_GAP
+            start_x = LEFT_CENTER_X - width // 2
+            for i in range(lives):
+                x = start_x + i * (LIFE_ICON_SIZE + LIFE_ICON_GAP)
+                screen.draw_image(self.life_icon, x, LIVES_Y)
+        else:
+            text = f"x{lives}"
+            text_width = self.fonts.small_highlight.text_width(text)
+            total_width = LIFE_ICON_SIZE + LIFE_ICON_GAP + text_width
+            icon_x = LEFT_CENTER_X - total_width // 2
+            text_x = icon_x + LIFE_ICON_SIZE + LIFE_ICON_GAP
+            text_y = (LIVES_Y +
+                      (LIFE_ICON_SIZE - self.fonts.small_highlight.cell) // 2)
+            screen.draw_image(self.life_icon, icon_x, LIVES_Y)
+            self.fonts.small_highlight.draw_text(screen, text, text_x, text_y)
 
     def _best_score(self) -> int:
         """Renvoie le meilleur score enregistré.
