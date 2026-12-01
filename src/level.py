@@ -27,10 +27,12 @@ class Level(State):
     KEY_DIRECTIONS = {
         pygame.K_UP: (0, -1),
         pygame.K_w: (0, -1),
+        pygame.K_z: (0, -1),
         pygame.K_DOWN: (0, 1),
         pygame.K_s: (0, 1),
         pygame.K_LEFT: (-1, 0),
         pygame.K_a: (-1, 0),
+        pygame.K_q: (-1, 0),
         pygame.K_RIGHT: (1, 0),
         pygame.K_d: (1, 0)}
     GHOST_SPRITES = ["pinky", "inky", "blinky", "clyde"]

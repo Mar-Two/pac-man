@@ -186,5 +186,4 @@ class Patroller(Ghost):
             return (self.pacman.x, self.pacman.y)
         if (self.x, self.y) == self.route[self.route_index]:
             self.route_index = (self.route_index + 1) % len(self.route)
-            print(self.route_index)
         return self.route[self.route_index]

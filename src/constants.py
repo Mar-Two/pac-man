@@ -40,5 +40,4 @@ WHITE_GHOST = f"{ASSETS_DIR}/ghosts/white_ghost.png"
 PACMAN_DIR = f"{ASSETS_DIR}/pacman"
 PACGUM_DIR = f"{ASSETS_DIR}/other/dot.png"
 SPACGUM_DIR = f"{ASSETS_DIR}/other/strawberry.png"
-# !!! TEMPORAIRE, DOIT ETRE PRIS DE CONFIG.JSON !!!
 HIGHSCORE_FILE = str(BASE_DIR / "highscore.json")

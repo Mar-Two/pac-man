@@ -72,7 +72,8 @@ class Game(State):
         """
         seed = self.param_game["seed"] if self.index == 0 else 0
         try:
-            maze = MazeGenerator(self.levels[self.index], seed=seed)
+            maze = MazeGenerator(self.levels[self.index],
+                                 seed=seed, perfect=False)
             self.level = Level(self.state_machine,
                                self.param_game["pacgum"],
                                self.param_game["points_per_pacgum"],
@@ -123,7 +124,9 @@ class Game(State):
         termine le niveau. Niveau terminé : passe au suivant, ou,
         après le dernier, la partie est gagnée. Vies à 0 : la partie
         est perdue. Dans les deux cas, le résultat (avec le score) est
-        donné à l'écran de fin, puis le jeu y passe.
+        donné à l'écran de fin, puis le jeu y passe. Si le niveau
+        suivant ne peut pas être créé, la partie s'arrête et le jeu
+        revient au menu principal.
         """
         assert self.level is not None
 
@@ -146,7 +149,8 @@ class Game(State):
                 self.end_screen.set_result(True, self.score)
                 self.state_machine.change("end_screen")
                 return
-            self.load_level()
+            if not self.load_level():
+                return
 
         if self.lives <= 0:
             self.end_screen.set_result(False, self.score)

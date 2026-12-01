@@ -7,7 +7,8 @@ from typing import TypeGuard
 class Highscores:
     """Top 10 des scores (nom, score), chargé depuis un fichier JSON.
 
-    Le fichier attendu a la forme {"highscore": [{"name": ..., "score": ...}]}.
+    Le fichier attendu a la forme
+    {"highscores": [{"name": ..., "score": ...}]} (clé FILE_KEY).
     Les entrées sont gardées dans self.entries, triées du plus grand
     au plus petit score. Un même nom peut apparaître plusieurs fois.
     """

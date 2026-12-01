@@ -121,7 +121,8 @@ class Hud:
         À gauche le score, le record et les vies ; à droite le niveau
         (« niveau actuel/nombre de niveaux »), le temps restant
         (m:ss), les pacgums restantes, et « CHEAT ON » si au moins un
-        interrupteur de triche est activé.
+        interrupteur de triche est activé. Le score affiché est plafonné
+        à MAX_SCORE, comme sur l'écran de fin et dans le classement.
 
         Args:
             screen: écran (tableau de pixels) sur lequel dessiner.
@@ -131,13 +132,14 @@ class Hud:
         screen.draw_image(self.left_panel, 0, 0)
         screen.draw_image(self.right_panel, screen.width - HUD_PANEL_WIDTH, 0)
         best_score = str(self._best_score())
+        score = min(game.score, self.highscores.MAX_SCORE)
         levels_text = f"{game.index + 1}/{len(game.levels)}"
         seconds = game.level.time_left()
         time_text = f"{seconds // 60}:{seconds % 60:02d}"
         self._draw_centered(screen, best_score, LEFT_CENTER_X, HIGHSCORE_Y)
         self._draw_lives(screen, game.lives)
         self._draw_centered(screen, levels_text, RIGHT_CENTER_X, LEVEL_Y)
-        self._draw_centered(screen, str(game.score), LEFT_CENTER_X, SCORE_Y)
+        self._draw_centered(screen, str(score), LEFT_CENTER_X, SCORE_Y)
         self._draw_centered(screen, str(len(game.level.gum)),
                             RIGHT_CENTER_X, PACGUMS_Y)
         self._draw_centered(screen, time_text, RIGHT_CENTER_X, TIME_Y)

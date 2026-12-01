@@ -83,7 +83,8 @@ class Menu(State):
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_DOWN or event.key == pygame.K_s:
                 self.select = (self.select + 1) % len(self.OPTIONS)
-            elif event.key == pygame.K_UP or event.key == pygame.K_w:
+            elif (event.key == pygame.K_UP or event.key == pygame.K_w
+                    or event.key == pygame.K_z):
                 self.select = (self.select - 1) % len(self.OPTIONS)
             elif event.key == pygame.K_SPACE or event.key == pygame.K_RETURN:
                 self.on_select(self.OPTIONS[self.select])
@@ -540,7 +541,8 @@ class CheatMenu(State):
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_DOWN or event.key == pygame.K_s:
                 self.select = (self.select + 1) % len(self.OPTIONS)
-            elif event.key == pygame.K_UP or event.key == pygame.K_w:
+            elif (event.key == pygame.K_UP or event.key == pygame.K_w
+                    or event.key == pygame.K_z):
                 self.select = (self.select - 1) % len(self.OPTIONS)
             elif event.key == pygame.K_SPACE or event.key == pygame.K_RETURN:
                 self._activate(self.OPTIONS[self.select])

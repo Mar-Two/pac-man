@@ -19,7 +19,10 @@ class Image:
             size: taille voulue (largeur, hauteur) en pixels,
                 ou None pour garder la taille d'origine.
         """
-        surface = pygame.image.load(path)
+        try:
+            surface = pygame.image.load(path)
+        except (FileNotFoundError, pygame.error) as e:
+            raise OSError(f"cannot load image '{path}'") from e
         self.width = surface.get_width()
         self.height = surface.get_height()
         self.bytes_per_pixel = 4

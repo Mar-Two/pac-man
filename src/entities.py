@@ -357,16 +357,19 @@ class Ghost(Entity):
     def current_image(self) -> Image:
         """Renvoie l'image à dessiner maintenant.
 
-        En attente dans son coin, le fantôme alterne toutes les
-        BLINK_PERIOD images entre son sprite et sa version sombre :
-        il reste visible (même gelé par la triche) tout en montrant
-        qu'il est inactif.
+        En attente dans son coin, un fantôme non mangeable alterne
+        toutes les BLINK_PERIOD images entre son sprite et sa version
+        sombre : il reste visible (même gelé par la triche) tout en
+        montrant qu'il est inactif. Un fantôme mangeable garde son
+        image bleue ou blanche, pour ne pas mélanger les deux signaux.
 
         Returns:
-            La version sombre une tranche sur deux pendant l'attente,
-            sinon l'image actuelle (normale, bleue ou blanche).
+            La version sombre une tranche sur deux pendant l'attente
+            d'un fantôme non mangeable, sinon l'image actuelle
+            (normale, bleue ou blanche).
         """
-        if self.is_respawn and (self.timer // self.BLINK_PERIOD) % 2 == 1:
+        if (self.is_respawn and not self.is_edible
+                and (self.timer // self.BLINK_PERIOD) % 2 == 1):
             return self.dim_image
         return self.image
 
