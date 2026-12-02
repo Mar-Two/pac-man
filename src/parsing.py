@@ -12,7 +12,7 @@ class ConfigParser:
     résultat est dans dico_game, prêt à être passé à la partie.
     """
 
-    RULES: dict[str, tuple[type[int], int, int, int]] = {
+    RULES: dict[str, tuple[type[int], int, int, None | int]] = {
         "lives": (int, 1, 9, 3),
         "seed": (int, 1, 2**31, 42),
         "pacgum": (int, 1, 500, None),
