@@ -1,7 +1,18 @@
-
 {
+    "level": [
+        {"width": 15, "height": 11},
+        {"width": 17, "height": 13},
+        {"width": 19, "height": 13},
+        {"width": 21, "height": 15},
+        {"width": 23, "height": 17},
+        {"width": 25, "height": 17},
+        {"width": 27, "height": 19},
+        {"width": 23, "height": 21},
+        {"width": 25, "height": 23},
+        {"width": 28, "height": 25}
+    ],
     "lives": 3,
-    "pacgum": 500,
+    "pacgum": 999,
     "points_per_pacgum": 10,
     "points_per_super_pacgum": 100,
     "points_per_ghost": 200,

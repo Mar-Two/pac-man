@@ -50,6 +50,7 @@ class Level(State):
         """Prépare le niveau et place les entités sur des cases libres.
 
         Pac-Man part près du centre, chaque fantôme près d'un coin.
+        Les fantômes sont accélérés selon le niveau dès leur création.
 
         Args:
             state_machine: machine à états du jeu (pour la pause).
@@ -63,6 +64,8 @@ class Level(State):
             score: score de la partie au début du niveau.
             cheats: état du mode triche, lu à chaque update.
             maze: labyrinthe généré pour ce niveau.
+            index: index du niveau (0 pour le premier) : les fantômes
+                vont un peu plus vite à chaque niveau.
 
         Raises:
             ValueError: si le labyrinthe est trop grand pour l'écran,
@@ -141,6 +144,8 @@ class Level(State):
                               ghost_dim_images[3], self.pacman,
                               blue_ghost, white_ghost, route)
         self.ghosts: list[Ghost] = [chaser, ambusher, pincer, patroller]
+        for ghost in self.ghosts:
+            ghost.increase_difficulty(self.index)
         self.release_ghosts()
 
         self.gum_image = Image(PACGUM_DIR)
@@ -231,8 +236,6 @@ class Level(State):
                 ghost.edible()
         if not self.gum:
             self.end = True
-            for ghost in self.ghosts:
-                ghost.increase_difficulty(self.index)
 
     def eat_ghost(self, ghost: Ghost) -> None:
         """Mange un fantôme : il retourne dans son coin.

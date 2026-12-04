@@ -15,7 +15,7 @@ class ConfigParser:
     RULES: dict[str, tuple[type[int], int, int, None | int]] = {
         "lives": (int, 1, 9, 3),
         "seed": (int, 1, 2**31, 42),
-        "pacgum": (int, 1, 500, None),
+        "pacgum": (int, 1, 1000, None),
         "points_per_pacgum": (int, 0, 10_000, 10),
         "points_per_super_pacgum": (int, 0, 100_000, 50),
         "points_per_ghost": (int, 0, 100_000, 200),

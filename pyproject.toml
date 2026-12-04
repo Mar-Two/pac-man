@@ -19,3 +19,7 @@ dev = [
     "pyinstaller>=6.22.3",
     "pytest>=9.2.0",
 ]
+
+[[tool.mypy.overrides]]
+module = "mazegenerator"
+ignore_missing_imports = true

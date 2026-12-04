@@ -4,10 +4,11 @@ Vérifie qu'il y a exactement un argument (le fichier de configuration),
 lit la configuration, puis lance la fenêtre du jeu.
 """
 import sys
-import pygame
 
 from src.app import App
 from src.parsing import ConfigParser
+
+import pygame
 
 
 if __name__ == "__main__":

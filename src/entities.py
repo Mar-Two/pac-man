@@ -263,16 +263,18 @@ class Ghost(Entity):
         self.timer = 0
         self.rng = random.Random()
 
-    def increase_difficulty(self, index) -> None:
-        """Accélère le fantôme d'un cran,
-        sans descendre sous 14 images par pas.
+    def increase_difficulty(self, index: int) -> None:
+        """Accélère le fantôme selon le niveau, sans descendre sous 14.
 
-        Diminue MOVE_DELAY (la durée d'un pas) de 1 image.
+        Appelée une fois, à la création du fantôme (Level.__init__) :
+        un pas dure MOVE_DELAY - index images (24 au niveau 1, 23 au
+        niveau 2...), jamais moins de 14. Repartir de Ghost.MOVE_DELAY,
+        la valeur de la classe, évite d'accumuler si elle est rappelée.
+
+        Args:
+            index: index du niveau (0 pour le premier).
         """
-        if index <= 10:
-            self.MOVE_DELAY -= index
-        else:
-            self.MOVE_DELAY -= 10
+        self.MOVE_DELAY = max(14, Ghost.MOVE_DELAY - index)
 
     def update(self, grid: list[list[int]]) -> None:
         """Fait avancer le mode mangeable et le pas en cours, une image.
